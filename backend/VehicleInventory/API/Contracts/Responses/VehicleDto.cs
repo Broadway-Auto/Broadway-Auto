@@ -1,0 +1,35 @@
+namespace VehicleInventory.API.Contracts.Responses
+{
+    /// <summary>
+    /// Represents a data transfer object containing information about a vehicle, including identification,
+    /// specifications, and pricing details.
+    /// </summary>
+    /// <comments>
+    ///     - Represents the shape of the data we send back to the outside world when we return information about a vehicle listing.
+    ///     - Stable shape for the frontend. --- EGRESS CONTRACT
+    ///     - Often hides internal fields that are not relevant to the client or that we do not want to expose (e.g., database-specific fields, internal IDs, etc.).
+    ///     
+    ///     - DTOs are often used to decouple the internal domain model from the external representation of data, allowing for flexibility in how data is presented and consumed by clients.
+    ///     - Additionally, DTOs are boundaries between trust zones. 
+    ///     - They are not trusted blindly and should be validated and sanitized before being used in the application, especially when they are used as input (e.g., CreateVehicleRequest). 
+    ///     - However, when used as output (e.g., VehicleDto), they are typically constructed from trusted internal data and can be considered safe to send to clients.
+    ///     
+    ///     - DTOs:
+    ///         - Strings, prmitives, lists, other DTOs (no complex domain logic or behavior)
+    ///         - No enums - use strings instead to avoid coupling the client to our internal enum representations. This also allows for more flexibility in how we represent these values to the client (e.g., we can change the internal enum values without affecting the client).
+    ///         - No domain leakage - we should not expose internal domain models or database-specific fields in our DTOs. The DTO should be a simplified representation of the data that is relevant to the client, without exposing internal implementation details.
+    /// </comments>
+    public record VehicleDto
+    {
+        public Guid Id { get; init; }
+        public required string Make { get; init; } = default!;
+        public required string Model { get; init; } = default!;
+        public required int Year { get; init; }
+        public required decimal Price { get; init; }
+        public required int Mileage { get; init; }
+        public required string Transmission { get; init; } = default!;
+        public required string FuelType { get; init; } = default!;
+        public IReadOnlyList<string> ImageUrls { get; init; } = [];
+        public IReadOnlyList<MaintenanceRecordDto> MaintenanceRecords { get; init; } = [];
+    }
+}
