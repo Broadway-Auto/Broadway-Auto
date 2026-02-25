@@ -25,7 +25,6 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setError(null);
     getVehicles()
       .then(setVehicles)
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
@@ -58,12 +57,12 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       {!error && vehicles.length > 0 && (
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {vehicles.map((v) => (
-            <li key={v.id}>
+            <li key={v.id} className="min-h-0 flex">
               <Link
                 href={`/vehicle/${v.id}`}
-                className="block rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
+                className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
               >
-                <div className="aspect-video rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 flex items-center justify-center overflow-hidden">
+                <div className="aspect-video rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 flex items-center justify-center overflow-hidden flex-shrink-0">
                   {v.imageUrls?.[0] ? (
                     <img
                       src={v.imageUrls[0]}
@@ -74,15 +73,20 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     <span className="text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
                   )}
                 </div>
-                <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg">
-                  {v.year} {v.make} {v.model}
-                </h3>
-                <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm">
-                  {v.transmission} · {v.fuelType}
-                </p>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
-                  <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
+                <div className="flex flex-col flex-1 min-h-0">
+                  <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg line-clamp-2">
+                    {v.year} {v.make} {v.model}
+                  </h3>
+                  <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm line-clamp-1">
+                    {[v.transmission, v.fuelType, v.drive].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                  {v.engine && (
+                    <p className="mt-0.5 text-neutral-500 dark:text-neutral-500 text-xs line-clamp-1">{v.engine}</p>
+                  )}
+                  <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
+                    <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
+                  </div>
                 </div>
               </Link>
             </li>

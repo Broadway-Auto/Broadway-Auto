@@ -24,39 +24,38 @@ namespace VehicleInventory.API.Contracts.Requests
     public class CreateVehicleRequest
     {
 
-        [Required]
-        public string Make { get; set; } = default!;
 
-        [Required]
-        public string Model { get; set; } = default!;
+        public string? Make { get; set; }
+
+        public string? Model { get; set; }
 
         [Range(1886, 2100)]
-        public int Year { get; set; }
+        public int? Year { get; set; }
 
-        public decimal Price { get; set; }
-        public int Mileage { get; set; }
+        public decimal? Price { get; set; }
+        public int? Mileage { get; set; }
         //public Transmission Transmission { get; set; }
         //public FuelType FuelType { get; set; }
-        [Required] public string Transmission { get; set; } = default!;
-        [Required] public string FuelType { get; set; } = default!;
+        public string? Transmission { get; set; }
+        public string? FuelType { get; set; }
         public string? Engine { get; set; }
         public string? Drive { get; set; }
         public string? VIN { get; set; }
         public string? Exterior { get; set; }
         public string? Interior { get; set; }
-        public int Doors { get; set; }
-        public int Seats { get; set; }
-        public int MpgCity { get; set; }
-        public int MpgHighway { get; set; }
-        public int MpgCombined { get; set; }
-        public int Horsepower { get; set; }
-        public int Torque { get; set; }
-        public int Cylinders { get; set; }
-        public int StockNumber { get; set; }
+        public int? Doors { get; set; }
+        public int? Seats { get; set; }
+        public int? MpgCity { get; set; }
+        public int? MpgHighway { get; set; }
+        public int? MpgCombined { get; set; }
+        public int? Horsepower { get; set; }
+        public int? Torque { get; set; }
+        public int? Cylinders { get; set; }
+        public int? StockNumber { get; set; }
         public string? Description { get; set; }
         public string? Comments { get; set; }
         public List<string>? Features { get; set; }
-        public List<string> ImageUrls { get; set; } = [];
+        public List<string>? ImageUrls { get; set; }
 
         public List<CreateMaintenanceRequest>? MaintenanceRecords { get; set; }
     }

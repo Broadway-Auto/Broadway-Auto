@@ -6,10 +6,10 @@ namespace VehicleInventory.API.Contracts.Mapping
     public static class CreateVehicleMappings
     {
         public static Transmission ParseTransmission(this CreateVehicleRequest req)
-            => Enum.Parse<Transmission>(req.Transmission, true);
+            => string.IsNullOrWhiteSpace(req.Transmission) ? default : Enum.Parse<Transmission>(req.Transmission!.Trim(), true);
 
         public static FuelType ParseFuelType(this CreateVehicleRequest req)
-            => Enum.Parse<FuelType>(req.FuelType, true);
+            => string.IsNullOrWhiteSpace(req.FuelType) ? default : Enum.Parse<FuelType>(req.FuelType!.Trim(), true);
 
         public static Transmission? ParseTransmission(this UpdateVehicleRequest req)
             => string.IsNullOrWhiteSpace(req.Transmission) ? null : Enum.Parse<Transmission>(req.Transmission!, true);

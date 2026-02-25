@@ -1,25 +1,42 @@
 export interface MaintenanceRecordDto {
-    date: string;        // Date comes over JSON as ISO string
-    description: string;
-    mileage: number;
+  date: string; // ISO date string from API
+  description: string;
+  mileage: number;
 }
 
 export interface VehicleDto {
-    id: string;          // Guid becomes string in JSON
-    make: string;
-    model: string;
-    year: number;
-    price: number;
-    mileage: number;
-    transmission: string;
-    fuelType: string;
-    imageUrls: string[];
-    maintenanceRecords: MaintenanceRecordDto[];
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  price: number;
+  mileage: number;
+  transmission: string;
+  fuelType: string;
+  engine: string;
+  drive: string;
+  vin: string;
+  exterior: string;
+  interior: string;
+  doors: number;
+  seats: number;
+  mpgCity: number;
+  mpgHighway: number;
+  mpgCombined: number;
+  horsepower: number;
+  torque: number;
+  cylinders: number;
+  stockNumber: number;
+  description: string;
+  comments: string;
+  features: string[];
+  imageUrls: string[];
+  maintenanceRecords: MaintenanceRecordDto[];
 }
-
 
 export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";
 export type FuelType = "Gasoline" | "Diesel" | "Electric" | "Hybrid" | "Hydrogen";
+export type Drive = "FWD" | "RWD" | "AWD" | "4WD";
 
 export interface MaintenanceRecord {
   date: string;
@@ -36,6 +53,23 @@ export interface Vehicle {
   mileage: number;
   transmission: Transmission;
   fuelType: FuelType;
+  engine: string;
+  drive: Drive;
+  vin: string;
+  exterior: string;
+  interior: string;
+  doors: number;
+  seats: number;
+  mpgCity: number;
+  mpgHighway: number;
+  mpgCombined: number;
+  horsepower: number;
+  torque: number;
+  cylinders: number;
+  stockNumber: number;
+  description: string;
+  comments: string;
+  features: string[];
   imageUrls: string[];
   maintenanceRecords: MaintenanceRecord[];
 }

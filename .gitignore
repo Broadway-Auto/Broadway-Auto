@@ -43,6 +43,8 @@
 /.vscode
 [Bb]in/
 [Oo]bj/
+# Uploaded vehicle images (stored on disk by backend)
+**/uploads/
 [pP]ublish/
 [Rr]elease/
 *.user

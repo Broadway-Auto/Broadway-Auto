@@ -1,3 +1,4 @@
+import { MaintenanceRecord } from "../models/Vehicle";
 
 
 export interface Vehicle {
@@ -8,4 +9,18 @@ export interface Vehicle {
   price: number;
   mileage: number;
   images: string[];
+  transmission: string;
+  fuelType: string;
+  description: string;
+  comments: string;
+  features: string[];
+  maintenanceRecords: MaintenanceRecord[];
+  cylinders: number;
+  stockNumber: number;
+  mpgCity: number;
+  mpgHighway: number;
+  mpgCombined: number;
+  horsepower: number;
+  torque: number;
+  
 }

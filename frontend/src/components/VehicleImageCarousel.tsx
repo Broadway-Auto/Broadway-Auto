@@ -1,0 +1,162 @@
+"use client";
+
+import { useState, useCallback, useRef } from "react";
+
+const SWIPE_THRESHOLD_PX = 50;
+
+type VehicleImageCarouselProps = {
+  imageUrls: string[];
+  alt: string;
+};
+
+export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCarouselProps) {
+  const [index, setIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+  const count = imageUrls.length;
+  const hasMultiple = count > 1;
+
+  const goPrev = useCallback(() => {
+    setIndex((i) => (i - 1 + count) % count);
+  }, [count]);
+
+  const goNext = useCallback(() => {
+    setIndex((i) => (i + 1) % count);
+  }, [count]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      if (!hasMultiple || touchStartX.current === null) return;
+      const endX = e.changedTouches[0].clientX;
+      const deltaX = endX - touchStartX.current;
+      touchStartX.current = null;
+      if (deltaX < -SWIPE_THRESHOLD_PX) goNext();
+      else if (deltaX > SWIPE_THRESHOLD_PX) goPrev();
+    },
+    [hasMultiple, goNext, goPrev]
+  );
+
+  const prevIndex = (index - 1 + count) % count;
+  const nextIndex = (index + 1) % count;
+
+  if (!imageUrls.length) {
+    return (
+      <div className="flex items-center justify-center aspect-[4/3] rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500">
+        No image
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <div className="relative flex items-center justify-center gap-0 mx-auto max-w-4xl">
+        {/* Left: partial previous image */}
+        {hasMultiple && (
+          <button
+            type="button"
+            onClick={goPrev}
+            className="absolute left-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 transition-colors -translate-x-2 md:left-2 md:translate-x-0"
+            aria-label="Previous image"
+          >
+            <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+        )}
+
+        <div className="flex items-center justify-center gap-1 w-full">
+          {/* Left partial strip */}
+          {hasMultiple && (
+            <div
+              className="hidden sm:block w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity"
+              onClick={goPrev}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === "Enter" && goPrev()}
+              aria-label="View previous image"
+            >
+              <div className="aspect-[4/3] relative">
+                <img
+                  src={imageUrls[prevIndex]}
+                  alt=""
+                  className="absolute inset-0 w-[280%] max-w-none h-full object-cover -left-[90%]"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Center: main image — swipeable on touch */}
+          <div
+            className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div className="aspect-[4/3] relative">
+              <img
+                src={imageUrls[index]}
+                alt={alt}
+                className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+                draggable={false}
+              />
+            </div>
+          </div>
+
+          {/* Right partial strip */}
+          {hasMultiple && (
+            <div
+              className="hidden sm:block w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity"
+              onClick={goNext}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === "Enter" && goNext()}
+              aria-label="View next image"
+            >
+              <div className="aspect-[4/3] relative">
+                <img
+                  src={imageUrls[nextIndex]}
+                  alt=""
+                  className="absolute inset-0 w-[280%] max-w-none h-full object-cover -right-[90%]"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right nav button */}
+        {hasMultiple && (
+          <button
+            type="button"
+            onClick={goNext}
+            className="absolute right-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 transition-colors translate-x-2 md:right-2 md:translate-x-0"
+            aria-label="Next image"
+          >
+            <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {hasMultiple && (
+        <div className="flex justify-center gap-1.5 mt-3">
+          {imageUrls.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setIndex(i)}
+              className={`w-2 h-2 rounded-full transition-colors ${
+                i === index
+                  ? "bg-neutral-900 dark:bg-neutral-100 w-4"
+                  : "bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400 dark:hover:bg-neutral-500"
+              }`}
+              aria-label={`Go to image ${i + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

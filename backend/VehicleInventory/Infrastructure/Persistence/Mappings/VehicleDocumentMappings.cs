@@ -12,6 +12,7 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
             var vehicle = new Vehicle
             {
                 Id = doc.Id,
+                Title =  Enum.TryParse<Title>(doc.Title, true, out var title) ? title : Title.Clean,
                 Make = doc.Make,
                 Model = doc.Model,
                 Year = doc.Year,
@@ -38,9 +39,9 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 Features = doc.Features ?? []
             };
             foreach (var url in doc.ImageUrls ?? [])
-                vehicle.ImageUrls.Add(url);
+                vehicle.ImageUrls?.Add(url);
             foreach (var record in doc.MaintenanceRecords ?? [])
-                vehicle.MaintenanceRecords.Add(record.ToDomain());
+                vehicle.MaintenanceRecords?.Add(record.ToDomain());
             return vehicle;
         }
 
@@ -56,6 +57,7 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
             => new VehicleDocument
             {
                 Id = domain.Id,
+                Title = domain.Title.ToString(),
                 Make = domain.Make,
                 Model = domain.Model,
                 Year = domain.Year,
@@ -64,7 +66,7 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 Transmission = domain.Transmission.ToString(),
                 FuelType = domain.FuelType.ToString(),
                 Engine = domain.Engine ?? "",
-                Drive = domain.Drive.ToString().TrimStart('_'),
+                Drive = domain.Drive.ToString()?.TrimStart('_'),
                 VIN = domain.VIN ?? "",
                 Exterior = domain.Exterior ?? "",
                 Interior = domain.Interior ?? "",

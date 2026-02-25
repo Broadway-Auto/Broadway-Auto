@@ -1,5 +1,4 @@
-﻿using VehicleInventory.Domain.Models;
-using VehicleInventory.Domain.Models.Enums;
+using VehicleInventory.Domain.Models;
 using VehicleInventory.Infrastructure.Repositories; 
 
 namespace VehicleInventory.Application.Services
@@ -49,25 +48,6 @@ namespace VehicleInventory.Application.Services
 
         public async Task<Vehicle> CreateAsync(Vehicle vehicle)
         {
-            await _repo.CreateAsync(vehicle);
-            return vehicle;
-        }
-
-
-        public async Task<Vehicle> CreateAsync(string make, string model, int year, decimal price, int mileage, Transmission transmission, FuelType fuelType, List<string>? imageUrls = null, List<MaintenanceRecord>? maintenanceRecords = null)
-        {
-            var vehicle = new Vehicle
-            {
-                Make = make,
-                Model = model,
-                Year = year,
-                Price = price,
-                Mileage = mileage,
-                Transmission = transmission,
-                FuelType = fuelType,
-                ImageUrls = imageUrls ?? ["missing_image.png"],
-                MaintenanceRecords = maintenanceRecords ?? []
-            };
             await _repo.CreateAsync(vehicle);
             return vehicle;
         }

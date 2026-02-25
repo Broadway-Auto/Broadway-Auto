@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
@@ -42,13 +43,13 @@ export default function RootLayout({
         <ThemeProvider>
           <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-neutral-900/80 sticky top-0 z-10">
             <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-6">
-              <a href="/" className="font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
+              <Link href="/" className="font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
                 Broadway Auto
-              </a>
+              </Link>
               <div className="flex items-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
-                <a href="/" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Home</a>
-                <a href="/inventory" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Inventory</a>
-                <a href="/create" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Add Vehicle</a>
+                <Link href="/" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Home</Link>
+                <Link href="/inventory" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Inventory</Link>
+                <Link href="/create" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Add Vehicle</Link>
                 <ThemeToggle />
               </div>
             </nav>

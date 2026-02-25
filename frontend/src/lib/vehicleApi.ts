@@ -35,6 +35,44 @@ export async function getVehicle(id: string): Promise<VehicleDto> {
   return response.json();
 }
 
+/** Upload a single image file; returns the URL for use in Vehicle.ImageUrls. */
+async function uploadOne(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("files", file);
+  const res = await fetch(`${API_BASE}/upload/images`, {
+    method: "POST",
+    body: formData,
+  });
+  await ensureOk(res, "Failed to upload images");
+  const data = (await res.json()) as { urls: string[] };
+  const urls = data.urls ?? [];
+  if (urls.length === 0) throw new Error("No URL returned for upload");
+  return urls[0];
+}
+
+export type UploadProgressCallback = (current: number, total: number) => void;
+
+/**
+ * Upload vehicle images; returns URLs to add to ImageUrls.
+ * When multiple images are selected, they are queued and uploaded one at a time for reliability.
+ * Optionally report per-file progress via onProgress(current, total) e.g. (1, 5), (2, 5)...
+ */
+export async function uploadVehicleImages(
+  files: File[],
+  onProgress?: UploadProgressCallback
+): Promise<string[]> {
+  if (files.length === 0) return [];
+
+  const total = files.length;
+  const urls: string[] = [];
+  for (let i = 0; i < files.length; i++) {
+    onProgress?.(i + 1, total);
+    const url = await uploadOne(files[i]);
+    urls.push(url);
+  }
+  return urls;
+}
+
 export async function createVehicle(
   request: CreateVehicleRequest
 ): Promise<VehicleDto> {
@@ -44,7 +82,24 @@ export async function createVehicle(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
     });
-    await ensureOk(response, "Failed to create vehicle");
+    if (!response.ok) {
+      let message = "Failed to create vehicle";
+      try {
+        const text = await response.text();
+        if (text) {
+          try {
+            const body = JSON.parse(text) as { Message?: string; message?: string };
+            const msg = body.Message ?? body.message;
+            if (msg && typeof msg === "string") message = msg;
+          } catch {
+            message = `${message}: ${text}`;
+          }
+        }
+      } catch {
+        // ignore
+      }
+      throw new Error(message);
+    }
     return response.json();
   } catch (e) {
     if (e instanceof TypeError && e.message === "Failed to fetch") {

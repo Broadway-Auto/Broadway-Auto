@@ -7,10 +7,23 @@ using ApiVersion = Asp.Versioning.ApiVersion;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Allow request body up to 50 MB for multi-file image uploads (Kestrel default is ~28.6 MB).
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    serverOptions.Limits.MaxRequestBodySize = 50 * 1024 * 1024;
+});
+
 // Add services to the container.
 
 #region Controllers
 builder.Services.AddControllers();
+
+// Allow multipart form uploads up to 50 MB (multiple vehicle images).
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 50 * 1024 * 1024;
+    options.ValueCountLimit = 2048;
+});
 
 #endregion
 
@@ -104,8 +117,22 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseHttpsRedirection();
-app.UseCors("Frontend"); 
+app.UseCors("Frontend");
 //app.UseCors("DevCors");
+
+
+#region Static Files for Vehicle Images
+
+// Serve uploaded vehicle images at /uploads/*
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
+
+#endregion
 
 app.UseAuthorization();
 

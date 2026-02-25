@@ -62,17 +62,8 @@ namespace VehicleInventory.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateVehicleAsync(CreateVehicleRequest request)
         {
-            var vehicle = await _vehicleService.CreateAsync(
-                request.Make,
-                request.Model,
-                request.Year,
-                request.Price,
-                request.Mileage,
-                request.ParseTransmission(),
-                request.ParseFuelType(),
-                request.ImageUrls,
-                request.MaintenanceRecords?.Select(m => m.ToDomain()).ToList() ?? []
-            );
+            var vehicle = request.ToDomain();
+            vehicle = await _vehicleService.CreateAsync(vehicle);
 
             // Fully qualify the ToDto method to resolve ambiguity
             return CreatedAtAction(

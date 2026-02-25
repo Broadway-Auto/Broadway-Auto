@@ -5,17 +5,18 @@ namespace VehicleInventory.API.Contracts.Requests
 {
     public class UpdateVehicleRequest
     { 
-        public string? Make { get; set; } = default!;
+        public string? Title { get; set; }
+        public string? Make { get; set; }
          
-        public string? Model { get; set; } = default!;
+        public string? Model { get; set; }
 
         [Range(1886, 2100)]
-        public int? Year { get; set; } = default!;
+        public int? Year { get; set; }
 
         public decimal? Price { get; set; } 
         public int? Mileage { get; set; }
-        public string Transmission { get; set; } = "";
-        public string FuelType { get; set; } = "";
+        public string? Transmission { get; set; }
+        public string? FuelType { get; set; }
 
         public string? Engine { get; set; }
         public string? Drive { get; set; }
@@ -34,7 +35,7 @@ namespace VehicleInventory.API.Contracts.Requests
         public string? Description { get; set; }
         public string? Comments { get; set; }
         public List<string>? Features { get; set; }
-        public List<string>? ImageUrls { get; set; } = [];
+        public List<string>? ImageUrls { get; set; }
 
         public List<UpdateMaintenanceRequest>? MaintenanceRecords { get; set; }
     }

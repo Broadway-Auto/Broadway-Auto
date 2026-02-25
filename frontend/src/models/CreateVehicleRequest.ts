@@ -1,18 +1,8 @@
-// export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";
-// export type FuelType = "Gasoline" | "Diesel" | "Electric" | "Hybrid" | "Hydrogen";
-
-// export interface CreateVehicleRequest {
-//   make: string;
-//   model: string;
-//   year: number;
-//   price: number;
-//   mileage: number;
-//   transmission: Transmission;
-//   fuelType: FuelType;
-//   imageUrls: string[];
-// }
-
-import { FuelType, Transmission } from "./Vehicle";
+export interface CreateMaintenanceRequest {
+  date: string; // ISO date string
+  description: string;
+  mileage: number;
+}
 
 export interface CreateVehicleRequest {
   make: string;
@@ -20,7 +10,25 @@ export interface CreateVehicleRequest {
   year: number;
   price: number;
   mileage: number;
-  transmission: Transmission;
-  fuelType: FuelType;
+  transmission: string; // API expects string, e.g. "Automatic"
+  fuelType: string; // API expects string, e.g. "Gasoline"
+  engine: string;
+  drive: string;
+  vin: string;
+  exterior: string;
+  interior: string;
+  doors: number;
+  seats: number;
+  mpgCity: number;
+  mpgHighway: number;
+  mpgCombined: number;
+  horsepower: number;
+  torque: number;
+  cylinders: number;
+  stockNumber: number;
+  description?: string;
+  comments: string;
+  features: string[];
   imageUrls: string[];
+  maintenanceRecords: CreateMaintenanceRequest[];
 }

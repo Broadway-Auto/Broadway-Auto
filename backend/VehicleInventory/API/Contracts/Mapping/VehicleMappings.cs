@@ -24,7 +24,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             Transmission = vehicle.Transmission.ToString(),
             FuelType = vehicle.FuelType.ToString(),
             Engine = vehicle.Engine,
-            Drive = vehicle.Drive.ToString().TrimStart('_'),
+            Drive = vehicle.Drive.ToString()?.TrimStart('_'),
             VIN = vehicle.VIN,
             Exterior = vehicle.Exterior,
             Interior = vehicle.Interior,
@@ -40,8 +40,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Description = vehicle.Description,
             Comments = vehicle.Comments,
             Features = vehicle.Features ?? [],
-            ImageUrls = [.. vehicle.ImageUrls],
-            MaintenanceRecords = [.. vehicle.MaintenanceRecords.Select(m => m.ToDocument())]
+            ImageUrls = [.. vehicle.ImageUrls ?? []],
+            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDocument())]
         };
 
 
@@ -61,7 +61,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Transmission = doc.Transmission == null ? default : Enum.Parse<Transmission>(doc.Transmission, true),
                 FuelType = doc.FuelType == null ? default : Enum.Parse<FuelType>(doc.FuelType, true),
                 Engine = doc.Engine,
-                Drive = ParseDrive(doc.Drive),
+                Drive = ParseDrive(doc.Drive!),
                 VIN = doc.VIN,
                 Exterior = doc.Exterior,
                 Interior = doc.Interior,
@@ -81,9 +81,9 @@ namespace VehicleInventory.API.Contracts.Mapping
             };
     
             foreach (var url in doc.ImageUrls ?? [])
-                vehicle.ImageUrls.Add(url);
+                vehicle.ImageUrls?.Add(url);
             foreach (var record in doc.MaintenanceRecords ?? new List<MaintenanceRecordDocument>())
-                vehicle.MaintenanceRecords.Add(record.ToDomain());
+                vehicle.MaintenanceRecords?.Add(record.ToDomain());
             return vehicle;
         }
 
@@ -110,7 +110,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             Transmission = vehicle.Transmission.ToString(),
             FuelType = vehicle.FuelType.ToString(),
             Engine = vehicle.Engine,
-            Drive = vehicle.Drive.ToString().TrimStart('_'),
+            Drive = vehicle.Drive.ToString()?.TrimStart('_'),
             VIN = vehicle.VIN,
             Exterior = vehicle.Exterior,
             Interior = vehicle.Interior,
@@ -126,10 +126,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Description = vehicle.Description,
             Comments = vehicle.Comments,
             Features = vehicle.Features ?? [],
-            ImageUrls = [.. vehicle.ImageUrls],
-            MaintenanceRecords = vehicle.MaintenanceRecords
-                .Select(m => m.ToDto())
-                .ToList()
+            ImageUrls = [.. vehicle.ImageUrls ?? []],
+            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto())]
         };
 
 
@@ -148,11 +146,11 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Mileage = request.Mileage,
                 Transmission = request.ToTransmission(),
                 FuelType = request.ToFuelType(),
-                Engine = request.Engine ?? "",
+                Engine = request.Engine,
                 Drive = request.ToDrive(),
-                VIN = request.VIN ?? "",
-                Exterior = request.Exterior ?? "",
-                Interior = request.Interior ?? "",
+                VIN = request.VIN,
+                Exterior = request.Exterior,
+                Interior = request.Interior,
                 Doors = request.Doors,
                 Seats = request.Seats,
                 MpgCity = request.MpgCity,
@@ -162,16 +160,16 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Torque = request.Torque,
                 Cylinders = request.Cylinders,
                 StockNumber = request.StockNumber,
-                Description = request.Description ?? "",
-                Comments = request.Comments ?? "",
-                Features = request.Features ?? []
+                Description = request.Description,
+                Comments = request.Comments,
+                Features = request.Features
             };
 
             foreach (var url in request.ImageUrls ?? new List<string>())
-                vehicle.ImageUrls.Add(url);
+                vehicle.ImageUrls?.Add(url);
 
             foreach (var m in request.MaintenanceRecords ?? new List<CreateMaintenanceRequest>())
-                vehicle.MaintenanceRecords.Add(m.ToDomain());
+                vehicle.MaintenanceRecords?.Add(m.ToDomain());
 
             return vehicle;
         }
@@ -232,15 +230,15 @@ namespace VehicleInventory.API.Contracts.Mapping
             }
             if (request.ImageUrls != null)
             {
-                vehicle.ImageUrls.Clear();
+                vehicle.ImageUrls?.Clear();
                 foreach (var url in request.ImageUrls)
-                    vehicle.ImageUrls.Add(url);
+                    vehicle.ImageUrls?.Add(url);
             }
             if (request.MaintenanceRecords != null)
             {
-                vehicle.MaintenanceRecords.Clear();
+                vehicle.MaintenanceRecords?.Clear();
                 foreach (var m in request.MaintenanceRecords)
-                    vehicle.MaintenanceRecords.Add(m.ToDomain());
+                    vehicle.MaintenanceRecords?.Add(m.ToDomain());
             }
         }
     }
