@@ -12,6 +12,14 @@ type VehicleListProps = {
   title?: string;
 };
 
+function formatPrice(n: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+}
+
+function formatMileage(n: number) {
+  return new Intl.NumberFormat("en-US").format(n) + " mi";
+}
+
 export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory" }: VehicleListProps) {
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -25,22 +33,62 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   return (
     <div>
-      <h1>{title}</h1>
-
-      {showAddLink && <Link href="/create">Add Vehicle</Link>}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{title}</h2>
+        {showAddLink && (
+          <Link
+            href="/create"
+            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
+          >
+            Add Vehicle
+          </Link>
+        )}
+      </div>
 
       {error && (
-        <p style={{ color: "crimson" }}>
-          {error} — make sure the backend is running (e.g. <code>dotnet run</code> in backend/VehicleInventory).
-        </p>
+        <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3 text-sm">
+          {error} — make sure the backend is running (e.g. <code className="rounded bg-red-100 dark:bg-red-900/50 px-1">dotnet run</code> in backend/VehicleInventory).
+        </div>
       )}
 
-      {!error && vehicles.map(v => (
-        <div key={v.id}>
-          <h3>{v.year} {v.make} {v.model}</h3>
-          <p>${v.price} — {v.mileage} miles</p>
-        </div>
-      ))}
+      {!error && vehicles.length === 0 && (
+        <p className="text-neutral-500 dark:text-neutral-400">No vehicles in inventory yet.</p>
+      )}
+
+      {!error && vehicles.length > 0 && (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {vehicles.map((v) => (
+            <li key={v.id}>
+              <Link
+                href={`/vehicle/${v.id}`}
+                className="block rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
+              >
+                <div className="aspect-video rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 flex items-center justify-center overflow-hidden">
+                  {v.imageUrls?.[0] ? (
+                    <img
+                      src={v.imageUrls[0]}
+                      alt={`${v.year} ${v.make} ${v.model}`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                  )}
+                </div>
+                <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg">
+                  {v.year} {v.make} {v.model}
+                </h3>
+                <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm">
+                  {v.transmission} · {v.fuelType}
+                </p>
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
+                  <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
