@@ -111,7 +111,7 @@ export default function CreateVehiclePage() {
          />
 
          <input type="number"
-            placeholder="Mileage"
+            placeholder="Mileage" 
             value={form.mileage}
             onChange={e => update("mileage", Number(e.target.value))}
          />

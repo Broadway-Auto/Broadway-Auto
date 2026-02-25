@@ -75,6 +75,77 @@ export default function VehicleForm() {
     setSubmitError(null);
   }
 
+  /** Select all text when input receives focus so user can replace by typing. */
+  const selectAllOnFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    e.target.select();
+  };
+
+  /** Integer-only: strip non-digits, don't reset to 0 on invalid keypress, store number (no leading zeros in display). */
+  const handleIntegerChange = <K extends keyof CreateVehicleRequest>(
+    field: K,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const raw = e.target.value;
+    const stripped = raw.replace(/\D/g, "");
+    if (raw === "") {
+      update(field, 0 as CreateVehicleRequest[K]);
+    } else if (stripped !== "") {
+      update(field, Number(stripped) as CreateVehicleRequest[K]);
+    }
+    /* else: only non-numeric typed, don't update so value doesn't reset */
+  };
+
+  /** Format price for display: commas, no $ (prefix is separate). */
+  const formatPriceDisplay = (n: number) => {
+    if (n === 0 || Number.isNaN(n)) return "";
+    return n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  };
+
+  /** Price: strip $ and commas, allow digits and one decimal, don't reset on invalid. */
+  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/,/g, "").replace(/\$/g, "");
+    const allowed = raw.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+    if (raw === "") {
+      update("price", 0);
+    } else if (allowed !== "") {
+      const n = Number(allowed);
+      if (!Number.isNaN(n)) update("price", n);
+    }
+  };
+
+  /** Format integer for display with commas (e.g. mileage). */
+  const formatIntegerWithCommas = (n: number) => {
+    if (n === 0 || Number.isNaN(n)) return "";
+    return n.toLocaleString("en-US");
+  };
+
+  /** Mileage: strip commas, then integer-only, don't reset on invalid. */
+  const handleMileageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/,/g, "");
+    const stripped = raw.replace(/\D/g, "");
+    if (raw === "") {
+      update("mileage", 0);
+    } else if (stripped !== "") {
+      update("mileage", Number(stripped));
+    }
+  };
+
+  /** Year: digits only, max 4 digits. */
+  const handleYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const stripped = e.target.value.replace(/\D/g, "").slice(0, 4);
+    if (stripped === "") {
+      update("year", 0);
+    } else {
+      update("year", Number(stripped));
+    }
+  };
+
+  /** Year suggestions: 1900 through current year. */
+  const yearOptions = Array.from(
+    { length: new Date().getFullYear() - 1900 + 1 },
+    (_, i) => 1900 + i
+  ).reverse();
+
   function addImageUrl() {
     const url = imageUrlInput.trim();
     if (!url) return;
@@ -175,6 +246,7 @@ export default function VehicleForm() {
           <Field label="Make">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="e.g. Toyota"
               value={form.make}
               onChange={(e) => update("make", e.target.value)}
@@ -183,6 +255,7 @@ export default function VehicleForm() {
           <Field label="Model">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="e.g. Camry"
               value={form.model}
               onChange={(e) => update("model", e.target.value)}
@@ -190,37 +263,59 @@ export default function VehicleForm() {
           </Field>
           <Field label="Year">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
+              list="year-list"
+              autoComplete="off"
+              maxLength={4}
+              onFocus={selectAllOnFocus}
+              placeholder="e.g. 2024"
               value={form.year || ""}
-              onChange={(e) => update("year", Number(e.target.value) || 0)}
+              onChange={handleYearChange}
             />
+            <datalist id="year-list">
+              {yearOptions.map((y) => (
+                <option key={y} value={y} />
+              ))}
+            </datalist>
           </Field>
           <Field label="Price">
-            <input
-              type="number"
-              className={inputClass}
-              placeholder="0"
-              value={form.price || ""}
-              onChange={(e) => update("price", Number(e.target.value) || 0)}
-            />
+            <div className="relative flex">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500 dark:text-neutral-400">
+                $
+              </span>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={inputClass + " pl-7"}
+                onFocus={selectAllOnFocus}
+                placeholder="0"
+                value={formatPriceDisplay(form.price ?? 0)}
+                onChange={handlePriceChange}
+              />
+            </div>
           </Field>
           <Field label="Mileage">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="0"
-              value={form.mileage ?? ""}
-              onChange={(e) => update("mileage", Number(e.target.value) || 0)}
+              value={formatIntegerWithCommas(form.mileage ?? 0)}
+              onChange={handleMileageChange}
             />
           </Field>
           <Field label="Stock number">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="0"
               value={form.stockNumber ?? ""}
-              onChange={(e) => update("stockNumber", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("stockNumber", e)}
             />
           </Field>
           <Field label="Transmission">
@@ -260,6 +355,7 @@ export default function VehicleForm() {
           <Field label="Engine">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="e.g. 2.5L I4"
               value={form.engine ?? ""}
               onChange={(e) => update("engine", e.target.value || "")}
@@ -268,6 +364,7 @@ export default function VehicleForm() {
           <Field label="VIN">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="17-character VIN"
               value={form.vin ?? ""}
               onChange={(e) => update("vin", e.target.value || "")}
@@ -285,6 +382,7 @@ export default function VehicleForm() {
           <Field label="Exterior color">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="e.g. Pearl White"
               value={form.exterior ?? ""}
               onChange={(e) => update("exterior", e.target.value || "")}
@@ -293,6 +391,7 @@ export default function VehicleForm() {
           <Field label="Interior color">
             <input
               className={inputClass}
+              onFocus={selectAllOnFocus}
               placeholder="e.g. Black"
               value={form.interior ?? ""}
               onChange={(e) => update("interior", e.target.value || "")}
@@ -300,20 +399,22 @@ export default function VehicleForm() {
           </Field>
           <Field label="Doors">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.doors ?? ""}
-              onChange={(e) => update("doors", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("doors", e)}
             />
           </Field>
           <Field label="Seats">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.seats ?? ""}
-              onChange={(e) => update("seats", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("seats", e)}
             />
           </Field>
         </div>
@@ -327,56 +428,62 @@ export default function VehicleForm() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Field label="MPG city">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.mpgCity ?? ""}
-              onChange={(e) => update("mpgCity", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("mpgCity", e)}
             />
           </Field>
           <Field label="MPG highway">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.mpgHighway ?? ""}
-              onChange={(e) => update("mpgHighway", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("mpgHighway", e)}
             />
           </Field>
           <Field label="MPG combined">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.mpgCombined ?? ""}
-              onChange={(e) => update("mpgCombined", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("mpgCombined", e)}
             />
           </Field>
           <Field label="Horsepower">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.horsepower ?? ""}
-              onChange={(e) => update("horsepower", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("horsepower", e)}
             />
           </Field>
           <Field label="Torque (lb-ft)">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.torque ?? ""}
-              onChange={(e) => update("torque", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("torque", e)}
             />
           </Field>
           <Field label="Cylinders">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className={inputClass}
-              min={0}
+              onFocus={selectAllOnFocus}
               value={form.cylinders ?? ""}
-              onChange={(e) => update("cylinders", Number(e.target.value) || 0)}
+              onChange={(e) => handleIntegerChange("cylinders", e)}
             />
           </Field>
         </div>
@@ -390,6 +497,7 @@ export default function VehicleForm() {
         <Field label="Description">
           <textarea
             className={inputClass + " min-h-[80px]"}
+            onFocus={selectAllOnFocus}
             placeholder="Vehicle description"
             value={form.description ?? ""}
             onChange={(e) => update("description", e.target.value || "")}
@@ -398,6 +506,7 @@ export default function VehicleForm() {
         <Field label="Comments">
           <textarea
             className={inputClass + " min-h-[60px]"}
+            onFocus={selectAllOnFocus}
             placeholder="Internal comments"
             value={form.comments ?? ""}
             onChange={(e) => update("comments", e.target.value || "")}
@@ -406,6 +515,7 @@ export default function VehicleForm() {
         <Field label="Features (comma or newline separated)">
           <textarea
             className={inputClass + " min-h-[60px]"}
+            onFocus={selectAllOnFocus}
             placeholder="e.g. Heated seats, Sunroof, Backup camera"
             value={featuresText}
             onChange={(e) => setFeaturesText(e.target.value)}
@@ -464,6 +574,7 @@ export default function VehicleForm() {
         <div className="flex gap-2 flex-wrap items-center">
           <input
             className={inputClass + " flex-1 min-w-[200px]"}
+            onFocus={selectAllOnFocus}
             placeholder="Or paste image URL (https://...)"
             value={imageUrlInput}
             onChange={(e) => setImageUrlInput(e.target.value)}
@@ -531,40 +642,53 @@ export default function VehicleForm() {
 function MaintenanceRecordEntry({ onAdd }: { onAdd: (r: CreateMaintenanceRequest) => void }) {
   const [date, setDate] = useState("");
   const [description, setDescription] = useState("");
-  const [mileage, setMileage] = useState("");
+  const [mileage, setMileage] = useState<number | "">("");
 
   function handleAdd() {
     if (!date || !description.trim()) return;
     onAdd({
       date,
       description: description.trim(),
-      mileage: Number(mileage) || 0,
+      mileage: mileage === "" ? 0 : mileage,
     });
     setDate("");
     setDescription("");
     setMileage("");
   }
 
+  const selectAllOnFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => e.target.select();
+
+  const handleMileageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    const stripped = raw.replace(/\D/g, "");
+    if (raw === "") setMileage("");
+    else if (stripped !== "") setMileage(Number(stripped));
+  };
+
   return (
     <div className="flex flex-wrap items-end gap-3">
       <input
         type="date"
         className={inputClass + " w-40"}
+        onFocus={selectAllOnFocus}
         value={date}
         onChange={(e) => setDate(e.target.value)}
       />
       <input
         className={inputClass + " flex-1 min-w-[120px]"}
+        onFocus={selectAllOnFocus}
         placeholder="Description"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
       <input
-        type="number"
+        type="text"
+        inputMode="numeric"
         className={inputClass + " w-28"}
+        onFocus={selectAllOnFocus}
         placeholder="Mileage"
-        value={mileage}
-        onChange={(e) => setMileage(e.target.value)}
+        value={mileage === "" ? "" : mileage}
+        onChange={handleMileageChange}
       />
       <button type="button" onClick={handleAdd} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm">
         Add record
