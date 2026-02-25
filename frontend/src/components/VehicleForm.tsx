@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreateVehicleRequest } from "../models/CreateVehicleRequest";
 import { createVehicle } from "../lib/vehicleApi";
-import { Vehicle } from "../models/Vehicle";
 
 export default function VehicleForm() {
   const router = useRouter();
@@ -52,7 +51,7 @@ export default function VehicleForm() {
       <input type="number" placeholder="Mileage"
         onChange={e => update("mileage", Number(e.target.value))} />
 
-      <select onChange={e => update("transmission", e.target.value as Vehicle["transmission"])}>
+      <select onChange={e => update("transmission", e.target.value as CreateVehicleRequest["transmission"])}>
         <option>Automatic</option>
         <option>Manual</option>
          <option>CVT</option>
@@ -61,7 +60,7 @@ export default function VehicleForm() {
 
       </select>
 
-      <select onChange={e => update("fuelType", e.target.value as Vehicle["fuelType"])}>
+      <select onChange={e => update("fuelType", e.target.value as CreateVehicleRequest["fuelType"])}>
         <option>Gasoline</option>
         <option>Diesel</option>
         <option>Electric</option>

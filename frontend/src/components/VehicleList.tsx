@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Vehicle } from "../models/Vehicle";
+import { VehicleDto } from "../models/Vehicle";
 import { getVehicles } from "../lib/vehicleApi";
 import Link from "next/link";
 
 export default function VehicleList() {
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
 
   useEffect(() => {
     getVehicles().then(setVehicles);

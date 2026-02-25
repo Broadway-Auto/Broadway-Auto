@@ -1,11 +1,11 @@
-﻿using VehicleInventory.API.Contracts.Requests;
+using VehicleInventory.API.Contracts.Requests;
 using VehicleInventory.API.Contracts.Responses;
 using VehicleInventory.Domain.Models;
 using VehicleInventory.Infrastructure.Persistence.Documents;
 
 namespace VehicleInventory.API.Contracts.Mapping
 {
-    public static class MaintanenceRecordMappings
+    public static class MaintenanceRecordMappings
     {
 
         // Add this method to map MaintenanceRecord to MaintenanceRecordDocument

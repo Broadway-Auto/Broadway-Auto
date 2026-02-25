@@ -1,6 +1,4 @@
 import VehicleList from "../components/VehicleList";
-// import { CreateVehiclePage } from "../pages/CreateVehiclePage";
-
 
 export default function Page() {
   return <VehicleList />;

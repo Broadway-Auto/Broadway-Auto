@@ -1,4 +1,4 @@
-﻿using VehicleInventory.API.Contracts.Responses;
+using VehicleInventory.API.Contracts.Responses;
 using VehicleInventory.Domain.Models;
 
 namespace VehicleInventory.API.Contracts.Mapping
@@ -17,7 +17,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Transmission = vehicle.Transmission.ToString(),
                 FuelType = vehicle.FuelType.ToString(),
                 ImageUrls = vehicle.ImageUrls,
-                MaintenanceRecords = (IReadOnlyList<MaintenanceRecordDto>)vehicle.MaintenanceRecords
+                MaintenanceRecords = vehicle.MaintenanceRecords.Select(m => m.ToDto()).ToList()
             };
     }
 }
