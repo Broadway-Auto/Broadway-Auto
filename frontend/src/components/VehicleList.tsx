@@ -62,12 +62,13 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 href={`/vehicle/${v.id}`}
                 className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
               >
-                <div className="aspect-video rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 flex items-center justify-center overflow-hidden flex-shrink-0">
+                {/* Portrait-oriented frame (3:4) to suit typical phone camera photos */}
+                <div className="aspect-[3/4] rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 flex items-center justify-center overflow-hidden flex-shrink-0">
                   {v.imageUrls?.[0] ? (
                     <img
                       src={v.imageUrls[0]}
                       alt={`${v.year} ${v.make} ${v.model}`}
-                      className="h-full w-full object-cover"
+                      className="max-w-full max-h-full w-auto h-auto object-contain"
                     />
                   ) : (
                     <span className="text-neutral-400 dark:text-neutral-500 text-sm">No image</span>

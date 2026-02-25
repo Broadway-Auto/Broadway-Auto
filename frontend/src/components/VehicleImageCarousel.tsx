@@ -44,7 +44,7 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
 
   if (!imageUrls.length) {
     return (
-      <div className="flex items-center justify-center aspect-[4/3] rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500">
+      <div className="flex items-center justify-center aspect-[3/4] rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500">
         No image
       </div>
     );
@@ -68,57 +68,57 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
         )}
 
         <div className="flex items-center justify-center gap-1 w-full">
-          {/* Left partial strip */}
+          {/* Left: full previous image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:block w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
               onClick={goPrev}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === "Enter" && goPrev()}
               aria-label="View previous image"
             >
-              <div className="aspect-[4/3] relative">
+              <div className="aspect-[3/4] relative w-full">
                 <img
                   src={imageUrls[prevIndex]}
                   alt=""
-                  className="absolute inset-0 w-[280%] max-w-none h-full object-cover -left-[90%]"
+                  className="absolute inset-0 w-full h-full object-contain"
                 />
               </div>
             </div>
           )}
 
-          {/* Center: main image — swipeable on touch */}
+          {/* Center: main image — portrait frame for phone photos, full image visible */}
           <div
             className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            <div className="aspect-[4/3] relative">
+            <div className="aspect-[3/4] relative flex items-center justify-center">
               <img
                 src={imageUrls[index]}
                 alt={alt}
-                className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+                className="max-w-full max-h-full w-auto h-auto object-contain select-none pointer-events-none"
                 draggable={false}
               />
             </div>
           </div>
 
-          {/* Right partial strip */}
+          {/* Right: full next image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:block w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
               onClick={goNext}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === "Enter" && goNext()}
               aria-label="View next image"
             >
-              <div className="aspect-[4/3] relative">
+              <div className="aspect-[3/4] relative w-full">
                 <img
                   src={imageUrls[nextIndex]}
                   alt=""
-                  className="absolute inset-0 w-[280%] max-w-none h-full object-cover -right-[90%]"
+                  className="absolute inset-0 w-full h-full object-contain"
                 />
               </div>
             </div>
