@@ -46,7 +46,7 @@ builder.Services.AddSwaggerGen(options =>
 #endregion
 
 
-#region CORS
+#region CORS 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -56,8 +56,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3000" // React dev server
 
             )
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowAnyMethod();
     });
 
     //options.AddPolicy("DevCors", policy =>
@@ -106,6 +106,8 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseHttpsRedirection();
 app.UseCors("Frontend"); 
 //app.UseCors("DevCors");
+
+app.UseAuthorization();
 
 app.MapControllers();
 

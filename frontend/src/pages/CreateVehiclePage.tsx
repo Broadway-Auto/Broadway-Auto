@@ -1,10 +1,15 @@
+"use client";
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { createVehicle } from "../api/vehicleApi";
 import { CreateVehicleRequest } from "../models/CreateVehicleRequest";
 
 export default function CreateVehiclePage() {
-   const navigate = useNavigate();
+   // const navigate = useNavigate();
+   const router = useRouter();
+
    const [errors, setErrors] = useState<string[]>([]);
 
    function validate(): string[] {
@@ -50,7 +55,8 @@ export default function CreateVehiclePage() {
       setErrors([]);
 
       await createVehicle(form);
-      navigate("/"); // go back to list
+      // navigate("/"); // go back to list
+      router.push("/");
    };
 
    return ( 
@@ -98,6 +104,10 @@ export default function CreateVehiclePage() {
          >
             <option>Automatic</option>
             <option>Manual</option>
+            <option>CVT</option>
+            <option>SemiAutomatic</option>
+            <option>DualClutch</option>
+            
          </select>
 
          <select
@@ -108,9 +118,10 @@ export default function CreateVehiclePage() {
             <option>Diesel</option>
             <option>Electric</option>
             <option>Hybrid</option>
+            <option>Hydrogen</option>
          </select>
 
-         <button type="submit">Create</button>
+         <button type="submit" color="yellow">Create</button>
       </form>
    );
 }

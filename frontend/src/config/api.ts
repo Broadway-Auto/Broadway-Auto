@@ -1,1 +1,1 @@
-export const API_BASE = "http://localhost:7216/api/v1";
+export const API_BASE = "https://localhost:7216/api/v1";

@@ -16,3 +16,26 @@ export interface VehicleDto {
     imageUrls: string[];
     maintenanceRecords: MaintenanceRecordDto[];
 }
+
+
+export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";
+export type FuelType = "Gasoline" | "Diesel" | "Electric" | "Hybrid" | "Hydrogen";
+
+export interface MaintenanceRecord {
+  date: string;
+  description: string;
+  mileage: number;
+}
+
+export interface Vehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  price: number;
+  mileage: number;
+  transmission: Transmission;
+  fuelType: FuelType;
+  imageUrls: string[];
+  maintenanceRecords: MaintenanceRecord[];
+}

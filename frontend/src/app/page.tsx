@@ -1,6 +1,12 @@
+import VehicleList from "../components/VehicleList";
+// import { CreateVehiclePage } from "../pages/CreateVehiclePage";
 
 
-export default function Home() {
+export default function Page() {
+  return <VehicleList />;
+}
+
+export function Home() {
   return (
     <main className="min-h-screen p-8">
       <h1 className="text-4xl font-bold mb-4">
