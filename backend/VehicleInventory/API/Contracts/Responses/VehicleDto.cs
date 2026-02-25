@@ -29,6 +29,23 @@ namespace VehicleInventory.API.Contracts.Responses
         public required int Mileage { get; init; }
         public required string Transmission { get; init; } = default!;
         public required string FuelType { get; init; } = default!;
+        public string? Engine { get; init; }
+        public string? Drive { get; init; }
+        public string? VIN { get; init; }
+        public string? Exterior { get; init; }
+        public string? Interior { get; init; }
+        public int Doors { get; init; }
+        public int Seats { get; init; }
+        public int MpgCity { get; init; }
+        public int MpgHighway { get; init; }
+        public int MpgCombined { get; init; }
+        public int Horsepower { get; init; }
+        public int Torque { get; init; }
+        public int Cylinders { get; init; }
+        public int StockNumber { get; init; }
+        public string? Description { get; init; }
+        public string? Comments { get; init; }
+        public IReadOnlyList<string> Features { get; init; } = [];
         public IReadOnlyList<string> ImageUrls { get; init; } = [];
         public IReadOnlyList<MaintenanceRecordDto> MaintenanceRecords { get; init; } = [];
     }

@@ -25,7 +25,24 @@ namespace VehicleInventory.Domain.Models
         public int Year { get; set; } = year;
         public decimal Price { get; set; } = price;
         public int Mileage { get; set; } = mileage;
+        public string? Engine { get; set; }
         public Transmission Transmission { get; set; } = transmission;
+        public Drive Drive { get; set; }
+        public string? VIN { get; set; }
+        public string? Exterior { get; set; }
+        public string? Interior { get; set; }
+        public int Doors { get; set; }
+        public int Seats { get; set; }
+        public int mpgCity { get; set; }
+        public int mpgHighway { get; set; }
+        public int MpgCombined { get; set; }
+        public int Horsepower { get; set; }
+        public int Torque { get; set; }
+        public int Cylinders { get; set; }
+        public int StockNumber { get; set; }
+        public string? Description { get; set; }
+        public string? Comments { get; set; }
+        public List<string>? Features { get; set; }
         public FuelType FuelType { get; set; } = fuelType;
 
         public List<string> ImageUrls { get; set; } = imageUrls ?? [];
