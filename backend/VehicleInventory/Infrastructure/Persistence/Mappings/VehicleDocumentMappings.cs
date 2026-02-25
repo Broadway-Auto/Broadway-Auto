@@ -5,47 +5,49 @@ using VehicleInventory.Infrastructure.Persistence.Documents;
 
 namespace VehicleInventory.Infrastructure.Persistence.Mappings
 {
-
     public static class VehicleDocumentMappings
     {
         public static Vehicle ToDomain(this VehicleDocument doc)
         {
-            var vehicle = new Vehicle(
-                doc.Id,
-                doc.Make,
-                doc.Model,
-                doc.Year,
-                doc.Price,
-                doc.Mileage,
-                Enum.Parse<Transmission>(doc.Transmission, true),
-                Enum.Parse<FuelType>(doc.FuelType, true),
-                doc.ImageUrls,
-                doc.MaintenanceRecords?.Select(x => x.ToDomain()).ToList()
-            );
-            vehicle.Engine = doc.Engine;
-            vehicle.Drive = string.IsNullOrEmpty(doc.Drive) ? default : ParseDrive(doc.Drive);
-            vehicle.VIN = doc.VIN;
-            vehicle.Exterior = doc.Exterior;
-            vehicle.Interior = doc.Interior;
-            vehicle.Doors = doc.Doors;
-            vehicle.Seats = doc.Seats;
-            vehicle.mpgCity = doc.MpgCity;
-            vehicle.mpgHighway = doc.MpgHighway;
-            vehicle.MpgCombined = doc.MpgCombined;
-            vehicle.Horsepower = doc.Horsepower;
-            vehicle.Torque = doc.Torque;
-            vehicle.Cylinders = doc.Cylinders;
-            vehicle.StockNumber = doc.StockNumber;
-            vehicle.Description = doc.Description;
-            vehicle.Comments = doc.Comments;
-            vehicle.Features = doc.Features ?? [];
+            var vehicle = new Vehicle
+            {
+                Id = doc.Id,
+                Make = doc.Make,
+                Model = doc.Model,
+                Year = doc.Year,
+                Price = doc.Price,
+                Mileage = doc.Mileage,
+                Transmission = Enum.TryParse<Transmission>(doc.Transmission, true, out var transmission) ? transmission : Transmission.Automatic,
+                FuelType = Enum.TryParse<FuelType>(doc.FuelType, true, out var fuelType) ? fuelType : FuelType.Gasoline,
+                Engine = doc.Engine ?? "",
+                Drive = ParseDrive(doc.Drive),
+                VIN = doc.VIN ?? "",
+                Exterior = doc.Exterior ?? "",
+                Interior = doc.Interior ?? "",
+                Doors = doc.Doors,
+                Seats = doc.Seats,
+                MpgCity = doc.MpgCity,
+                MpgHighway = doc.MpgHighway,
+                MpgCombined = doc.MpgCombined,
+                Horsepower = doc.Horsepower,
+                Torque = doc.Torque,
+                Cylinders = doc.Cylinders,
+                StockNumber = doc.StockNumber,
+                Description = doc.Description ?? "",
+                Comments = doc.Comments ?? "",
+                Features = doc.Features ?? []
+            };
+            foreach (var url in doc.ImageUrls ?? [])
+                vehicle.ImageUrls.Add(url);
+            foreach (var record in doc.MaintenanceRecords ?? [])
+                vehicle.MaintenanceRecords.Add(record.ToDomain());
             return vehicle;
         }
 
-        private static Drive ParseDrive(string value)
+        private static Drive ParseDrive(string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return default;
-            var normalized = value.Trim().ToUpperInvariant();
+            var normalized = value!.Trim().ToUpperInvariant();
             if (normalized == "4WD") return Drive._4WD;
             return Enum.Parse<Drive>(normalized, true);
         }
@@ -61,26 +63,25 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 Mileage = domain.Mileage,
                 Transmission = domain.Transmission.ToString(),
                 FuelType = domain.FuelType.ToString(),
-                Engine = domain.Engine,
+                Engine = domain.Engine ?? "",
                 Drive = domain.Drive.ToString().TrimStart('_'),
-                VIN = domain.VIN,
-                Exterior = domain.Exterior,
-                Interior = domain.Interior,
+                VIN = domain.VIN ?? "",
+                Exterior = domain.Exterior ?? "",
+                Interior = domain.Interior ?? "",
                 Doors = domain.Doors,
                 Seats = domain.Seats,
-                MpgCity = domain.mpgCity,
-                MpgHighway = domain.mpgHighway,
+                MpgCity = domain.MpgCity,
+                MpgHighway = domain.MpgHighway,
                 MpgCombined = domain.MpgCombined,
                 Horsepower = domain.Horsepower,
                 Torque = domain.Torque,
                 Cylinders = domain.Cylinders,
                 StockNumber = domain.StockNumber,
-                Description = domain.Description,
-                Comments = domain.Comments,
+                Description = domain.Description ?? "",
+                Comments = domain.Comments ?? "",
                 Features = domain.Features ?? [],
                 ImageUrls = domain.ImageUrls ?? [],
-                MaintenanceRecords = domain.MaintenanceRecords?
-                    .Select(x => x.ToDocument()).ToList() ?? [],
+                MaintenanceRecords = domain.MaintenanceRecords?.Select(x => x.ToDocument()).ToList() ?? [],
                 UpdatedUtc = DateTime.UtcNow
             };
     }

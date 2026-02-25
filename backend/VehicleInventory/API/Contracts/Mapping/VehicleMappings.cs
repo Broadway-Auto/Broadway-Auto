@@ -30,8 +30,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Interior = vehicle.Interior,
             Doors = vehicle.Doors,
             Seats = vehicle.Seats,
-            MpgCity = vehicle.mpgCity,
-            MpgHighway = vehicle.mpgHighway,
+            MpgCity = vehicle.MpgCity,
+            MpgHighway = vehicle.MpgHighway,
             MpgCombined = vehicle.MpgCombined,
             Horsepower = vehicle.Horsepower,
             Torque = vehicle.Torque,
@@ -50,33 +50,36 @@ namespace VehicleInventory.API.Contracts.Mapping
         // =========================
         public static Vehicle ToDomain(this VehicleDocument doc)
         {
-            var vehicle = new Vehicle(
-                doc.Id,
-                doc.Make,
-                doc.Model,
-                doc.Year,
-                doc.Price,
-                doc.Mileage,
-                Enum.Parse<Transmission>(doc.Transmission, true),
-                Enum.Parse<FuelType>(doc.FuelType, true)
-            );
-            vehicle.Engine = doc.Engine;
-            vehicle.Drive = string.IsNullOrEmpty(doc.Drive) ? default : ParseDrive(doc.Drive);
-            vehicle.VIN = doc.VIN;
-            vehicle.Exterior = doc.Exterior;
-            vehicle.Interior = doc.Interior;
-            vehicle.Doors = doc.Doors;
-            vehicle.Seats = doc.Seats;
-            vehicle.mpgCity = doc.MpgCity;
-            vehicle.mpgHighway = doc.MpgHighway;
-            vehicle.MpgCombined = doc.MpgCombined;
-            vehicle.Horsepower = doc.Horsepower;
-            vehicle.Torque = doc.Torque;
-            vehicle.Cylinders = doc.Cylinders;
-            vehicle.StockNumber = doc.StockNumber;
-            vehicle.Description = doc.Description;
-            vehicle.Comments = doc.Comments;
-            vehicle.Features = doc.Features ?? [];
+            var vehicle = new Vehicle
+            {
+                Id = doc.Id,
+                Make = doc.Make,
+                Model = doc.Model,
+                Year = doc.Year,
+                Price = doc.Price,
+                Mileage = doc.Mileage,
+                Transmission = doc.Transmission == null ? default : Enum.Parse<Transmission>(doc.Transmission, true),
+                FuelType = doc.FuelType == null ? default : Enum.Parse<FuelType>(doc.FuelType, true),
+                Engine = doc.Engine,
+                Drive = ParseDrive(doc.Drive),
+                VIN = doc.VIN,
+                Exterior = doc.Exterior,
+                Interior = doc.Interior,
+                Doors = doc.Doors,
+                Seats = doc.Seats,
+                MpgCity = doc.MpgCity,
+                MpgHighway = doc.MpgHighway,
+                MpgCombined = doc.MpgCombined,
+                Horsepower = doc.Horsepower,
+                Torque = doc.Torque,
+                Cylinders = doc.Cylinders,
+                StockNumber = doc.StockNumber,
+                Description = doc.Description,
+                Comments = doc.Comments,
+                Features = doc.Features ?? []
+
+            };
+    
             foreach (var url in doc.ImageUrls ?? [])
                 vehicle.ImageUrls.Add(url);
             foreach (var record in doc.MaintenanceRecords ?? new List<MaintenanceRecordDocument>())
@@ -113,8 +116,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Interior = vehicle.Interior,
             Doors = vehicle.Doors,
             Seats = vehicle.Seats,
-            MpgCity = vehicle.mpgCity,
-            MpgHighway = vehicle.mpgHighway,
+            MpgCity = vehicle.MpgCity,
+            MpgHighway = vehicle.MpgHighway,
             MpgCombined = vehicle.MpgCombined,
             Horsepower = vehicle.Horsepower,
             Torque = vehicle.Torque,
@@ -135,34 +138,34 @@ namespace VehicleInventory.API.Contracts.Mapping
         // =========================
         public static Vehicle ToDomain(this CreateVehicleRequest request)
         {
-            var vehicle = new Vehicle(
-                Guid.NewGuid(),
-                request.Make,
-                request.Model,
-                request.Year,
-                request.Price,
-                request.Mileage,
-                request.ToTransmission(),
-                request.ToFuelType()
-            );
-
-            vehicle.Engine = request.Engine;
-            vehicle.Drive = request.ToDrive();
-            vehicle.VIN = request.VIN;
-            vehicle.Exterior = request.Exterior;
-            vehicle.Interior = request.Interior;
-            vehicle.Doors = request.Doors;
-            vehicle.Seats = request.Seats;
-            vehicle.mpgCity = request.MpgCity;
-            vehicle.mpgHighway = request.MpgHighway;
-            vehicle.MpgCombined = request.MpgCombined;
-            vehicle.Horsepower = request.Horsepower;
-            vehicle.Torque = request.Torque;
-            vehicle.Cylinders = request.Cylinders;
-            vehicle.StockNumber = request.StockNumber;
-            vehicle.Description = request.Description;
-            vehicle.Comments = request.Comments;
-            vehicle.Features = request.Features ?? [];
+            var vehicle = new Vehicle
+            {
+                Id = Guid.NewGuid(),
+                Make = request.Make,
+                Model = request.Model,
+                Year = request.Year,
+                Price = request.Price,
+                Mileage = request.Mileage,
+                Transmission = request.ToTransmission(),
+                FuelType = request.ToFuelType(),
+                Engine = request.Engine ?? "",
+                Drive = request.ToDrive(),
+                VIN = request.VIN ?? "",
+                Exterior = request.Exterior ?? "",
+                Interior = request.Interior ?? "",
+                Doors = request.Doors,
+                Seats = request.Seats,
+                MpgCity = request.MpgCity,
+                MpgHighway = request.MpgHighway,
+                MpgCombined = request.MpgCombined,
+                Horsepower = request.Horsepower,
+                Torque = request.Torque,
+                Cylinders = request.Cylinders,
+                StockNumber = request.StockNumber,
+                Description = request.Description ?? "",
+                Comments = request.Comments ?? "",
+                Features = request.Features ?? []
+            };
 
             foreach (var url in request.ImageUrls ?? new List<string>())
                 vehicle.ImageUrls.Add(url);
@@ -204,9 +207,9 @@ namespace VehicleInventory.API.Contracts.Mapping
             if (request.Seats.HasValue)
                 vehicle.Seats = request.Seats.Value;
             if (request.MpgCity.HasValue)
-                vehicle.mpgCity = request.MpgCity.Value;
+                vehicle.MpgCity = request.MpgCity.Value;
             if (request.MpgHighway.HasValue)
-                vehicle.mpgHighway = request.MpgHighway.Value;
+                vehicle.MpgHighway = request.MpgHighway.Value;
             if (request.MpgCombined.HasValue)
                 vehicle.MpgCombined = request.MpgCombined.Value;
             if (request.Horsepower.HasValue)

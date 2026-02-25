@@ -23,11 +23,11 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
         public int Mileage { get; set; }
         public string Transmission { get; set; } = "";
         public string FuelType { get; set; } = "";
-        public string? Engine { get; set; }
+        public string Engine { get; set; } = "";
         public string Drive { get; set; } = "";
-        public string? VIN { get; set; }
-        public string? Exterior { get; set; }
-        public string? Interior { get; set; }
+        public string VIN { get; set; } = "";
+        public string Exterior { get; set; } = "";
+        public string Interior { get; set; } = "";
         public int Doors { get; set; }
         public int Seats { get; set; }
         public int MpgCity { get; set; }
@@ -37,8 +37,8 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
         public int Torque { get; set; }
         public int Cylinders { get; set; }
         public int StockNumber { get; set; }
-        public string? Description { get; set; }
-        public string? Comments { get; set; }
+        public string Description { get; set; } = "";
+        public string Comments { get; set; } = "";
         public List<string> Features { get; set; } = [];
         public List<string> ImageUrls { get; set; } = [];
         public List<MaintenanceRecordDocument> MaintenanceRecords { get; set; } = [];
@@ -47,7 +47,8 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
         public DateTime CreatedUtc { get; set; } // Track when the document was created
         public DateTime UpdatedUtc { get; set; } // Track when the document was last updated
 
-         
+        public string Environment { get; set; } = "DEV"; // Optional field to track which environment the document was created in (e.g., "Development", "Production")
+
     }
 
 

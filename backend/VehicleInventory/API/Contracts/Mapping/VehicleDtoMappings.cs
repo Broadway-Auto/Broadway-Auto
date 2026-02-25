@@ -23,8 +23,8 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Interior = vehicle.Interior,
                 Doors = vehicle.Doors,
                 Seats = vehicle.Seats,
-                MpgCity = vehicle.mpgCity,
-                MpgHighway = vehicle.mpgHighway,
+                MpgCity = vehicle.MpgCity,
+                MpgHighway = vehicle.MpgHighway,
                 MpgCombined = vehicle.MpgCombined,
                 Horsepower = vehicle.Horsepower,
                 Torque = vehicle.Torque,
@@ -33,8 +33,8 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Description = vehicle.Description,
                 Comments = vehicle.Comments,
                 Features = vehicle.Features ?? [],
-                ImageUrls = vehicle.ImageUrls,
-                MaintenanceRecords = vehicle.MaintenanceRecords.Select(m => m.ToDto()).ToList()
+                ImageUrls = vehicle.ImageUrls ?? [],
+                MaintenanceRecords = (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto()).ToList()
             };
     }
 }

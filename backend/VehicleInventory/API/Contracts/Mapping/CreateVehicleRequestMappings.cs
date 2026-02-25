@@ -21,7 +21,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             => Enum.Parse<FuelType>(req.FuelType, true);
 
         public static Drive ToDrive(this UpdateVehicleRequest req)
-            => ParseDrive(req.Drive!);
+            => ParseDrive(req.Drive);
 
         private static Drive ParseDrive(string? value)
         {
