@@ -53,8 +53,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(
                 "http://localhost:5173", // Vite dev server
-                "http://localhost:3000" // React dev server
-
+                "http://localhost:3000", // React / Next.js dev server
+                "http://127.0.0.1:3000"
             )
               .AllowAnyHeader()
               .AllowAnyMethod();

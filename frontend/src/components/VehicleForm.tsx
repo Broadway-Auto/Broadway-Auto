@@ -7,6 +7,8 @@ import { createVehicle } from "../lib/vehicleApi";
 
 export default function VehicleForm() {
   const router = useRouter();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState<CreateVehicleRequest>({
     make: "",
@@ -24,17 +26,30 @@ export default function VehicleForm() {
     value: CreateVehicleRequest[K]
   ) {
     setForm(prev => ({ ...prev, [field]: value }));
+    setSubmitError(null);
   }
 
   async function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    await createVehicle(form);
-    router.push("/");
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      await createVehicle(form);
+      router.push("/");
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to create vehicle");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <form onSubmit={submit}>
       <h2>Add Vehicle</h2>
+
+      {submitError && (
+        <p style={{ color: "crimson", marginBottom: "1rem" }}>{submitError}</p>
+      )}
 
       <input placeholder="Make"
         onChange={e => update("make", e.target.value)} />
@@ -69,7 +84,9 @@ export default function VehicleForm() {
 
       </select>
 
-      <button type="submit" color="green">Create</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Creating…" : "Create"}
+      </button>
     </form>
   );
 }
