@@ -1,13 +1,23 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CreateVehicleRequest, CreateMaintenanceRequest } from "../models/CreateVehicleRequest";
 import { createVehicle, uploadVehicleImages } from "../lib/vehicleApi";
+import { MODELS_BY_MAKE } from "../data/modelsByMake";
 
 const TRANSMISSION_OPTIONS = ["Automatic", "Manual", "CVT", "SemiAutomatic", "DualClutch"] as const;
 const FUEL_OPTIONS = ["Gasoline", "Diesel", "Electric", "Hybrid", "Hydrogen"] as const;
 const DRIVE_OPTIONS = ["FWD", "RWD", "AWD", "4WD"] as const;
+
+/** Vehicle makes for Make field autocomplete, ordered by likelihood (popular/common first). */
+const MAKE_OPTIONS = [
+  "Toyota", "Ford", "Chevrolet", "Honda", "Nissan", "Jeep", "Hyundai", "Kia", "GMC", "Ram",
+  "Dodge", "Subaru", "Mazda", "Volkswagen", "BMW", "Mercedes-Benz", "Lexus", "Audi", "Cadillac",
+  "Buick", "Tesla", "Acura", "Infiniti", "Lincoln", "Chrysler", "Genesis", "Mitsubishi", "Volvo",
+  "Porsche", "Land Rover", "Mini", "Jaguar", "Fiat", "Alfa Romeo", "Maserati", "Ferrari",
+  "Bentley", "Aston Martin", "Lamborghini", "Rolls-Royce", "Polestar", "Mercury", "Saab",
+];
 
 const defaultForm: CreateVehicleRequest = {
   make: "",
@@ -68,7 +78,16 @@ export default function VehicleForm() {
   const [imageUploading, setImageUploading] = useState(false);
   const [imageUploadProgress, setImageUploadProgress] = useState<{ current: number; total: number } | null>(null);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const [makeDropdownOpen, setMakeDropdownOpen] = useState(false);
+  const [highlightedMakeIndex, setHighlightedMakeIndex] = useState(0);
+  const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
+  const [highlightedYearIndex, setHighlightedYearIndex] = useState(0);
+  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
+  const [highlightedModelIndex, setHighlightedModelIndex] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const makeBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const yearBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modelBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function update<K extends keyof CreateVehicleRequest>(field: K, value: CreateVehicleRequest[K]) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -130,13 +149,23 @@ export default function VehicleForm() {
     }
   };
 
-  /** Year: digits only, max 4 digits. */
+  /** Year: digits only, max 4 digits; open year dropdown when there are matches. */
   const handleYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const stripped = e.target.value.replace(/\D/g, "").slice(0, 4);
     if (stripped === "") {
       update("year", 0);
+      setYearDropdownOpen(yearOptions.length > 0);
+      setHighlightedYearIndex(0);
     } else {
       update("year", Number(stripped));
+      const q = stripped;
+      const nextFiltered = yearOptions.filter((y) => String(y).startsWith(q));
+      if (nextFiltered.length > 0) {
+        setYearDropdownOpen(true);
+        setHighlightedYearIndex(0);
+      } else {
+        setYearDropdownOpen(false);
+      }
     }
   };
 
@@ -145,6 +174,221 @@ export default function VehicleForm() {
     { length: new Date().getFullYear() - 1900 + 1 },
     (_, i) => 1900 + i
   ).reverse();
+
+  /** Make suggestions: prefix match (case-insensitive) from MAKE_OPTIONS. */
+  const filteredMakes = useMemo(() => {
+    const q = (form.make || "").trim().toLowerCase();
+    if (!q) return [...MAKE_OPTIONS];
+    return MAKE_OPTIONS.filter((m) => m.toLowerCase().startsWith(q));
+  }, [form.make]);
+
+  /** Year suggestions: prefix match from yearOptions (e.g. "202" -> 2020–2025). */
+  const filteredYears = useMemo(() => {
+    const q = String(form.year || "").trim();
+    if (!q) return yearOptions;
+    return yearOptions.filter((y) => String(y).startsWith(q));
+  }, [form.year]);
+
+  /** Model suggestions for current make, prefix match (case-insensitive). */
+  const filteredModels = useMemo(() => {
+    const makeKey = (form.make || "").trim();
+    const models = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
+    const q = (form.model || "").trim().toLowerCase();
+    if (!q) return models;
+    return models.filter((m) => m.toLowerCase().startsWith(q));
+  }, [form.make, form.model]);
+
+  /** Models to show in dropdown: filtered list, or all for make when re-focusing / after make change. */
+  const suggestedModels = useMemo(() => {
+    const makeKey = (form.make || "").trim();
+    const forMake = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
+    if (filteredModels.length > 0) return filteredModels;
+    return forMake;
+  }, [form.make, filteredModels]);
+
+  /** Complete Make from first/highlighted suggestion and close dropdown. */
+  const completeMake = (index: number) => {
+    if (filteredMakes.length === 0) return;
+    const i = Math.max(0, Math.min(index, filteredMakes.length - 1));
+    update("make", filteredMakes[i]);
+    setMakeDropdownOpen(false);
+  };
+
+  const handleMakeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!makeDropdownOpen || filteredMakes.length === 0) return;
+    const hasTyped = (form.make || "").trim().length > 0;
+    switch (e.key) {
+      case "Enter":
+        e.preventDefault();
+        if (hasTyped) completeMake(highlightedMakeIndex);
+        return;
+      case "Tab":
+        if (hasTyped) completeMake(highlightedMakeIndex);
+        return;
+      case "ArrowDown":
+        e.preventDefault();
+        setHighlightedMakeIndex((prev) => (prev + 1) % filteredMakes.length);
+        return;
+      case "ArrowUp":
+        e.preventDefault();
+        setHighlightedMakeIndex((prev) => (prev - 1 + filteredMakes.length) % filteredMakes.length);
+        return;
+      case "Escape":
+        e.preventDefault();
+        setMakeDropdownOpen(false);
+        return;
+      default:
+        break;
+    }
+  };
+
+  const handleMakeFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.target.select();
+    if (filteredMakes.length > 0) {
+      setMakeDropdownOpen(true);
+      setHighlightedMakeIndex(0);
+    }
+  };
+
+  const handleMakeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    update("make", e.target.value);
+    const next = e.target.value.trim().toLowerCase();
+    const nextList = next
+      ? MAKE_OPTIONS.filter((m) => m.toLowerCase().startsWith(next))
+      : [...MAKE_OPTIONS];
+    if (nextList.length > 0) {
+      setMakeDropdownOpen(true);
+      setHighlightedMakeIndex(0);
+    } else {
+      setMakeDropdownOpen(false);
+    }
+  };
+
+  const handleMakeBlur = () => {
+    if (makeBlurTimerRef.current) clearTimeout(makeBlurTimerRef.current);
+    makeBlurTimerRef.current = setTimeout(() => setMakeDropdownOpen(false), 200);
+  };
+
+  /** Complete Year from first/highlighted suggestion. */
+  const completeYear = (index: number) => {
+    if (filteredYears.length === 0) return;
+    const i = Math.max(0, Math.min(index, filteredYears.length - 1));
+    update("year", filteredYears[i]);
+    setYearDropdownOpen(false);
+  };
+
+  const handleYearKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!yearDropdownOpen || filteredYears.length === 0) return;
+    const hasTyped = String(form.year || "").trim().length > 0;
+    switch (e.key) {
+      case "Enter":
+        e.preventDefault();
+        if (hasTyped) completeYear(highlightedYearIndex);
+        return;
+      case "Tab":
+        if (hasTyped) completeYear(highlightedYearIndex);
+        return;
+      case "ArrowDown":
+        e.preventDefault();
+        setHighlightedYearIndex((prev) => (prev + 1) % filteredYears.length);
+        return;
+      case "ArrowUp":
+        e.preventDefault();
+        setHighlightedYearIndex((prev) => (prev - 1 + filteredYears.length) % filteredYears.length);
+        return;
+      case "Escape":
+        e.preventDefault();
+        setYearDropdownOpen(false);
+        return;
+      default:
+        break;
+    }
+  };
+
+  const handleYearFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.target.select();
+    if (filteredYears.length > 0) {
+      setYearDropdownOpen(true);
+      setHighlightedYearIndex(0);
+    }
+  };
+
+  const handleYearBlur = () => {
+    if (yearBlurTimerRef.current) clearTimeout(yearBlurTimerRef.current);
+    yearBlurTimerRef.current = setTimeout(() => setYearDropdownOpen(false), 200);
+  };
+
+  /** Complete Model from first/highlighted suggestion. */
+  const completeModel = (index: number) => {
+    if (suggestedModels.length === 0) return;
+    const i = Math.max(0, Math.min(index, suggestedModels.length - 1));
+    update("model", suggestedModels[i]);
+    setModelDropdownOpen(false);
+  };
+
+  const handleModelKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!modelDropdownOpen || suggestedModels.length === 0) return;
+    const hasTyped = (form.model || "").trim().length > 0;
+    switch (e.key) {
+      case "Enter":
+        e.preventDefault();
+        if (hasTyped) completeModel(highlightedModelIndex);
+        return;
+      case "Tab":
+        if (hasTyped) completeModel(highlightedModelIndex);
+        return;
+      case "ArrowDown":
+        e.preventDefault();
+        setHighlightedModelIndex((prev) => (prev + 1) % suggestedModels.length);
+        return;
+      case "ArrowUp":
+        e.preventDefault();
+        setHighlightedModelIndex((prev) => (prev - 1 + suggestedModels.length) % suggestedModels.length);
+        return;
+      case "Escape":
+        e.preventDefault();
+        setModelDropdownOpen(false);
+        return;
+      default:
+        break;
+    }
+  };
+
+  const handleModelFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.target.select();
+    if (suggestedModels.length > 0) {
+      setModelDropdownOpen(true);
+      setHighlightedModelIndex(0);
+    }
+  };
+
+  const handleModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    update("model", e.target.value);
+    const makeKey = (form.make || "").trim();
+    const forMake = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
+    const q = e.target.value.trim().toLowerCase();
+    const nextList = !q ? forMake : forMake.filter((m) => m.toLowerCase().startsWith(q));
+    if (nextList.length > 0) {
+      setModelDropdownOpen(true);
+      setHighlightedModelIndex(0);
+    } else {
+      setModelDropdownOpen(forMake.length > 0);
+      setHighlightedModelIndex(0);
+    }
+  };
+
+  const handleModelBlur = () => {
+    if (modelBlurTimerRef.current) clearTimeout(modelBlurTimerRef.current);
+    modelBlurTimerRef.current = setTimeout(() => setModelDropdownOpen(false), 200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (makeBlurTimerRef.current) clearTimeout(makeBlurTimerRef.current);
+      if (yearBlurTimerRef.current) clearTimeout(yearBlurTimerRef.current);
+      if (modelBlurTimerRef.current) clearTimeout(modelBlurTimerRef.current);
+    };
+  }, []);
 
   function addImageUrl() {
     const url = imageUrlInput.trim();
@@ -244,41 +488,127 @@ export default function VehicleForm() {
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Make">
-            <input
-              className={inputClass}
-              onFocus={selectAllOnFocus}
-              placeholder="e.g. Toyota"
-              value={form.make}
-              onChange={(e) => update("make", e.target.value)}
-            />
+            <div className="relative">
+              <input
+                className={inputClass}
+                autoComplete="off"
+                placeholder="e.g. Toyota"
+                value={form.make}
+                onFocus={handleMakeFocus}
+                onChange={handleMakeChange}
+                onBlur={handleMakeBlur}
+                onKeyDown={handleMakeKeyDown}
+              />
+              {makeDropdownOpen && filteredMakes.length > 0 && (
+                <ul
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  role="listbox"
+                >
+                  {filteredMakes.map((make, i) => (
+                    <li
+                      key={make}
+                      role="option"
+                      aria-selected={i === Math.min(highlightedMakeIndex, filteredMakes.length - 1)}
+                      className={`cursor-pointer px-3 py-2 text-sm ${
+                        i === Math.min(highlightedMakeIndex, filteredMakes.length - 1)
+                          ? "bg-neutral-200 dark:bg-neutral-600"
+                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        update("make", make);
+                        setMakeDropdownOpen(false);
+                      }}
+                    >
+                      {make}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </Field>
           <Field label="Model">
-            <input
-              className={inputClass}
-              onFocus={selectAllOnFocus}
-              placeholder="e.g. Camry"
-              value={form.model}
-              onChange={(e) => update("model", e.target.value)}
-            />
+            <div className="relative">
+              <input
+                className={inputClass}
+                autoComplete="off"
+                placeholder="e.g. Camry"
+                value={form.model}
+                onFocus={handleModelFocus}
+                onChange={handleModelChange}
+                onBlur={handleModelBlur}
+                onKeyDown={handleModelKeyDown}
+              />
+              {modelDropdownOpen && suggestedModels.length > 0 && (
+                <ul
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  role="listbox"
+                >
+                  {suggestedModels.map((model, i) => (
+                    <li
+                      key={model}
+                      role="option"
+                      aria-selected={i === Math.min(highlightedModelIndex, suggestedModels.length - 1)}
+                      className={`cursor-pointer px-3 py-2 text-sm ${
+                        i === Math.min(highlightedModelIndex, suggestedModels.length - 1)
+                          ? "bg-neutral-200 dark:bg-neutral-600"
+                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        update("model", model);
+                        setModelDropdownOpen(false);
+                      }}
+                    >
+                      {model}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </Field>
           <Field label="Year">
-            <input
-              type="text"
-              inputMode="numeric"
-              className={inputClass}
-              list="year-list"
-              autoComplete="off"
-              maxLength={4}
-              onFocus={selectAllOnFocus}
-              placeholder="e.g. 2024"
-              value={form.year || ""}
-              onChange={handleYearChange}
-            />
-            <datalist id="year-list">
-              {yearOptions.map((y) => (
-                <option key={y} value={y} />
-              ))}
-            </datalist>
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="numeric"
+                className={inputClass}
+                autoComplete="off"
+                maxLength={4}
+                placeholder="e.g. 2024"
+                value={form.year || ""}
+                onFocus={handleYearFocus}
+                onChange={handleYearChange}
+                onBlur={handleYearBlur}
+                onKeyDown={handleYearKeyDown}
+              />
+              {yearDropdownOpen && filteredYears.length > 0 && (
+                <ul
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  role="listbox"
+                >
+                  {filteredYears.map((y, i) => (
+                    <li
+                      key={y}
+                      role="option"
+                      aria-selected={i === Math.min(highlightedYearIndex, filteredYears.length - 1)}
+                      className={`cursor-pointer px-3 py-2 text-sm ${
+                        i === Math.min(highlightedYearIndex, filteredYears.length - 1)
+                          ? "bg-neutral-200 dark:bg-neutral-600"
+                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        update("year", y);
+                        setYearDropdownOpen(false);
+                      }}
+                    >
+                      {y}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </Field>
           <Field label="Price">
             <div className="relative flex">
