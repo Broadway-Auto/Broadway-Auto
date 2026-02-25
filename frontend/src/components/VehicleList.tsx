@@ -12,6 +12,8 @@ type VehicleListProps = {
   title?: string;
 };
 
+const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
+
 function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 }
@@ -20,9 +22,24 @@ function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
 }
 
+function getStoredShowImages(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const stored = localStorage.getItem(IMAGE_TOGGLE_STORAGE_KEY);
+    return stored === null ? true : stored === "true";
+  } catch {
+    return true;
+  }
+}
+
 export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory" }: VehicleListProps) {
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [showImages, setShowImages] = useState(true);
+
+  useEffect(() => {
+    setShowImages(getStoredShowImages());
+  }, []);
 
   useEffect(() => {
     getVehicles()
@@ -30,18 +47,53 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
   }, []);
 
+  const handleToggleImages = () => {
+    const next = !showImages;
+    setShowImages(next);
+    try {
+      localStorage.setItem(IMAGE_TOGGLE_STORAGE_KEY, String(next));
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{title}</h2>
-        {showAddLink && (
-          <Link
-            href="/create"
-            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleToggleImages}
+            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+            aria-pressed={showImages}
+            aria-label={showImages ? "Hide images (list only)" : "Show images"}
           >
-            Add Vehicle
-          </Link>
-        )}
+            {showImages ? (
+              <>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14" />
+                </svg>
+                Images on
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                </svg>
+                List only
+              </>
+            )}
+          </button>
+          {showAddLink && (
+            <Link
+              href="/create"
+              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
+            >
+              Add Vehicle
+            </Link>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -62,18 +114,24 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 href={`/vehicle/${v.id}`}
                 className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
               >
-                {/* Square crop in list; click through to detail for full image */}
-                <div className="aspect-square rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 overflow-hidden flex-shrink-0 relative">
-                  {v.imageUrls?.[0] ? (
-                    <img
-                      src={v.imageUrls[0]}
-                      alt={`${v.year} ${v.make} ${v.model}`}
-                      className="absolute inset-0 w-full h-full object-cover object-center"
-                    />
-                  ) : (
-                    <span className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
-                  )}
-                </div>
+                {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}
+                {showImages && (
+                  <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-700 overflow-hidden relative" style={{ paddingBottom: "100%" }}>
+                    <div className="absolute inset-0">
+                      {v.imageUrls?.[0] ? (
+                        <img
+                          src={v.imageUrls[0]}
+                          alt={`${v.year} ${v.make} ${v.model}`}
+                          className="w-full h-full object-cover object-center block"
+                          loading="eager"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-col flex-1 min-h-0">
                   <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg line-clamp-2">
                     {v.year} {v.make} {v.model}
