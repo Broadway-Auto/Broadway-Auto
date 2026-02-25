@@ -95,11 +95,11 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
               onKeyDown={(e) => e.key === "Enter" && goPrev()}
               aria-label="View previous image"
             >
-              <div className="aspect-[3/4] relative w-full">
+              <div className="aspect-[3/4] relative w-full overflow-hidden">
                 <img
                   src={imageUrls[prevIndex]}
                   alt=""
-                  className="absolute inset-0 w-full h-full object-contain"
+                  className="absolute inset-0 w-full h-full object-cover object-center"
                 />
               </div>
             </div>
@@ -116,11 +116,11 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
             onKeyDown={(e) => e.key === "Enter" && setLightboxOpen(true)}
             aria-label="View enlarged image"
           >
-            <div className="aspect-[3/4] relative flex items-center justify-center pointer-events-none">
+            <div className="aspect-[3/4] relative pointer-events-none overflow-hidden">
               <img
                 src={imageUrls[index]}
                 alt={alt}
-                className="max-w-full max-h-full w-auto h-auto object-contain select-none"
+                className="absolute inset-0 w-full h-full object-cover object-center select-none"
                 draggable={false}
               />
             </div>
@@ -143,11 +143,11 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
               onKeyDown={(e) => e.key === "Enter" && goNext()}
               aria-label="View next image"
             >
-              <div className="aspect-[3/4] relative w-full">
+              <div className="aspect-[3/4] relative w-full overflow-hidden">
                 <img
                   src={imageUrls[nextIndex]}
                   alt=""
-                  className="absolute inset-0 w-full h-full object-contain"
+                  className="absolute inset-0 w-full h-full object-cover object-center"
                 />
               </div>
             </div>
