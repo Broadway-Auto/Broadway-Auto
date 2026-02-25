@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import ImageLightbox from "./ImageLightbox";
 
 const SWIPE_THRESHOLD_PX = 50;
 
@@ -11,7 +12,9 @@ type VehicleImageCarouselProps = {
 
 export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCarouselProps) {
   const [index, setIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const didSwipe = useRef(false);
   const count = imageUrls.length;
   const hasMultiple = count > 1;
 
@@ -25,6 +28,7 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartX.current = e.targetTouches[0].clientX;
+    didSwipe.current = false;
   }, []);
 
   const handleTouchEnd = useCallback(
@@ -33,11 +37,24 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
       const endX = e.changedTouches[0].clientX;
       const deltaX = endX - touchStartX.current;
       touchStartX.current = null;
-      if (deltaX < -SWIPE_THRESHOLD_PX) goNext();
-      else if (deltaX > SWIPE_THRESHOLD_PX) goPrev();
+      if (deltaX < -SWIPE_THRESHOLD_PX) {
+        didSwipe.current = true;
+        goNext();
+      } else if (deltaX > SWIPE_THRESHOLD_PX) {
+        didSwipe.current = true;
+        goPrev();
+      }
     },
     [hasMultiple, goNext, goPrev]
   );
+
+  const handleCenterClick = useCallback(() => {
+    if (didSwipe.current) {
+      didSwipe.current = false;
+      return;
+    }
+    setLightboxOpen(true);
+  }, []);
 
   const prevIndex = (index - 1 + count) % count;
   const nextIndex = (index + 1) % count;
@@ -88,21 +105,33 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
             </div>
           )}
 
-          {/* Center: main image — portrait frame for phone photos, full image visible */}
+          {/* Center: main image — click to enlarge with magnifier */}
           <div
-            className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y"
+            className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y cursor-zoom-in"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onClick={handleCenterClick}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === "Enter" && setLightboxOpen(true)}
+            aria-label="View enlarged image"
           >
-            <div className="aspect-[3/4] relative flex items-center justify-center">
+            <div className="aspect-[3/4] relative flex items-center justify-center pointer-events-none">
               <img
                 src={imageUrls[index]}
                 alt={alt}
-                className="max-w-full max-h-full w-auto h-auto object-contain select-none pointer-events-none"
+                className="max-w-full max-h-full w-auto h-auto object-contain select-none"
                 draggable={false}
               />
             </div>
           </div>
+
+          <ImageLightbox
+            src={imageUrls[index]}
+            alt={alt}
+            open={lightboxOpen}
+            onClose={() => setLightboxOpen(false)}
+          />
 
           {/* Right: full next image scaled to fit */}
           {hasMultiple && (
