@@ -61,8 +61,19 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
 
   if (!imageUrls.length) {
     return (
-      <div className="flex items-center justify-center aspect-[3/4] rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500">
-        No image
+      <div className="w-full">
+        <div className="relative flex items-center justify-center gap-0 mx-auto max-w-4xl">
+          <div className="flex items-center justify-center gap-1 w-full">
+            {/* Spacers so center matches width of carousel when side panels are present */}
+            <div className="hidden sm:block w-[18%] max-w-[140px] flex-shrink-0" aria-hidden />
+            <div className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800">
+              <div className="aspect-[3/4] flex items-center justify-center text-neutral-400 dark:text-neutral-500">
+                No image
+              </div>
+            </div>
+            <div className="hidden sm:block w-[18%] max-w-[140px] flex-shrink-0" aria-hidden />
+          </div>
+        </div>
       </div>
     );
   }

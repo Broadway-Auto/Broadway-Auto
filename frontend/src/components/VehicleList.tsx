@@ -62,8 +62,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 href={`/vehicle/${v.id}`}
                 className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
               >
-                {/* Standard 3:4 crop in list; click through to detail for full image */}
-                <div className="aspect-[3/4] rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 overflow-hidden flex-shrink-0 relative">
+                {/* Square crop in list; click through to detail for full image */}
+                <div className="aspect-square rounded-lg bg-neutral-100 dark:bg-neutral-700 mb-4 overflow-hidden flex-shrink-0 relative">
                   {v.imageUrls?.[0] ? (
                     <img
                       src={v.imageUrls[0]}
