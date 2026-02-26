@@ -5,6 +5,15 @@ import { useRouter } from "next/navigation";
 import { CreateVehicleRequest, CreateMaintenanceRequest } from "../models/CreateVehicleRequest";
 import { createVehicle, uploadVehicleImages } from "../lib/vehicleApi";
 import { MODELS_BY_MAKE } from "../data/modelsByMake";
+import {
+  getCustomMakes,
+  addCustomMake,
+  getCustomModels,
+  getAllCustomModels,
+  addCustomModel,
+  getCustomYears,
+  addCustomYear,
+} from "../lib/customSuggestions";
 
 const TRANSMISSION_OPTIONS = ["Automatic", "Manual", "CVT", "SemiAutomatic", "DualClutch"] as const;
 const FUEL_OPTIONS = ["Gasoline", "Diesel", "Electric", "Hybrid", "Hydrogen"] as const;
@@ -68,6 +77,36 @@ function Field({
 const inputClass =
   "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-400 dark:focus:ring-neutral-500";
 
+/** Capitalize first letter of each word (e.g. "some make" -> "Some Make"). */
+function toPascalCase(s: string): string {
+  return s
+    .trim()
+    .replace(/\b\w+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+}
+
+/** Normalize for filter: lowercase, remove spaces (so "Land Rover" and "land rover" match as same). */
+function normalizeForFilter(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
+/** Option matches query when normalized option contains normalized query as substring. */
+function optionMatchesQuery(option: string, query: string): boolean {
+  const q = normalizeForFilter(query);
+  if (!q) return true;
+  return normalizeForFilter(option).includes(q);
+}
+
+/** Resolve make key to canonical key from a record (case/spacing insensitive) for model lookup. */
+function resolveMakeKey(enteredMake: string, keys: string[]): string | null {
+  const n = normalizeForFilter(enteredMake);
+  if (!n) return null;
+  const key = keys.find((k) => normalizeForFilter(k) === n);
+  return key ?? null;
+}
+
 export default function VehicleForm() {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -88,6 +127,9 @@ export default function VehicleForm() {
   const makeBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const yearBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modelBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [customMakes, setCustomMakes] = useState<string[]>([]);
+  const [customYears, setCustomYears] = useState<number[]>([]);
+  const [customModelsByMake, setCustomModelsByMake] = useState<Record<string, string[]>>({});
 
   function update<K extends keyof CreateVehicleRequest>(field: K, value: CreateVehicleRequest[K]) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -159,7 +201,7 @@ export default function VehicleForm() {
     } else {
       update("year", Number(stripped));
       const q = stripped;
-      const nextFiltered = yearOptions.filter((y) => String(y).startsWith(q));
+      const nextFiltered = yearOptions.filter((y) => String(y).includes(q));
       if (nextFiltered.length > 0) {
         setYearDropdownOpen(true);
         setHighlightedYearIndex(0);
@@ -175,36 +217,57 @@ export default function VehicleForm() {
     (_, i) => 1900 + i
   ).reverse();
 
-  /** Make suggestions: prefix match (case-insensitive) from MAKE_OPTIONS. */
+  /** Make suggestions: predefined + custom; match when normalized option contains normalized query (substring, ignore case/spacing). */
   const filteredMakes = useMemo(() => {
-    const q = (form.make || "").trim().toLowerCase();
-    if (!q) return [...MAKE_OPTIONS];
-    return MAKE_OPTIONS.filter((m) => m.toLowerCase().startsWith(q));
-  }, [form.make]);
+    const q = (form.make || "").trim();
+    const predefined = !q ? MAKE_OPTIONS : MAKE_OPTIONS.filter((m) => optionMatchesQuery(m, q));
+    const customFiltered = !q
+      ? customMakes.filter((m) => !MAKE_OPTIONS.some((p) => p.toLowerCase() === m.toLowerCase()))
+      : customMakes.filter(
+          (m) =>
+            !MAKE_OPTIONS.some((p) => p.toLowerCase() === m.toLowerCase()) && optionMatchesQuery(m, q)
+        );
+    return [...predefined, ...customFiltered];
+  }, [form.make, customMakes]);
 
-  /** Year suggestions: prefix match from yearOptions (e.g. "202" -> 2020–2025). */
+  /** Year suggestions: predefined + custom; match when year string contains query (substring, same text). */
   const filteredYears = useMemo(() => {
-    const q = String(form.year || "").trim();
-    if (!q) return yearOptions;
-    return yearOptions.filter((y) => String(y).startsWith(q));
-  }, [form.year]);
+    const hasYear = form.year != null && form.year !== 0;
+    const q = hasYear ? String(form.year).trim() : "";
+    const predefined = !q ? yearOptions : yearOptions.filter((y) => String(y).includes(q));
+    const customFiltered = !q
+      ? customYears.filter((y) => !yearOptions.includes(y))
+      : customYears.filter((y) => !yearOptions.includes(y) && String(y).includes(q));
+    return [...predefined, ...customFiltered];
+  }, [form.year, customYears]);
 
-  /** Model suggestions for current make, prefix match (case-insensitive). */
+  /** Model suggestions for current make (predefined + custom); match when normalized option contains normalized query (substring, ignore case/spacing). Make key resolved case-insensitively. */
   const filteredModels = useMemo(() => {
     const makeKey = (form.make || "").trim();
-    const models = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
-    const q = (form.model || "").trim().toLowerCase();
-    if (!q) return models;
-    return models.filter((m) => m.toLowerCase().startsWith(q));
-  }, [form.make, form.model]);
+    if (!makeKey) return [];
+    const predefinedKey = resolveMakeKey(makeKey, Object.keys(MODELS_BY_MAKE));
+    const predefined = predefinedKey ? (MODELS_BY_MAKE[predefinedKey] ?? []) : [];
+    const customKey = resolveMakeKey(makeKey, Object.keys(customModelsByMake));
+    const custom = customKey ? (customModelsByMake[customKey] ?? []) : [];
+    const merged = [...predefined, ...custom.filter((m) => !predefined.some((p) => p.toLowerCase() === m.toLowerCase()))];
+    const q = (form.model || "").trim();
+    if (!q) return merged;
+    return merged.filter((m) => optionMatchesQuery(m, q));
+  }, [form.make, form.model, customModelsByMake]);
 
-  /** Models to show in dropdown: filtered list, or all for make when re-focusing / after make change. */
+  /** Models to show in dropdown: when user has typed, show only filtered matches; when empty, show all for make (e.g. on focus). */
   const suggestedModels = useMemo(() => {
     const makeKey = (form.make || "").trim();
-    const forMake = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
-    if (filteredModels.length > 0) return filteredModels;
+    if (!makeKey) return [];
+    const modelQuery = (form.model || "").trim();
+    if (modelQuery) return filteredModels;
+    const predefinedKey = resolveMakeKey(makeKey, Object.keys(MODELS_BY_MAKE));
+    const predefined = predefinedKey ? (MODELS_BY_MAKE[predefinedKey] ?? []) : [];
+    const customKey = resolveMakeKey(makeKey, Object.keys(customModelsByMake));
+    const custom = customKey ? (customModelsByMake[customKey] ?? []) : [];
+    const forMake = [...predefined, ...custom.filter((m) => !predefined.some((p) => p.toLowerCase() === m.toLowerCase()))];
     return forMake;
-  }, [form.make, filteredModels]);
+  }, [form.make, form.model, filteredModels, customModelsByMake]);
 
   /** Complete Make from first/highlighted suggestion and close dropdown. */
   const completeMake = (index: number) => {
@@ -215,30 +278,37 @@ export default function VehicleForm() {
   };
 
   const handleMakeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!makeDropdownOpen || filteredMakes.length === 0) return;
-    const hasTyped = (form.make || "").trim().length > 0;
-    switch (e.key) {
-      case "Enter":
-        e.preventDefault();
-        if (hasTyped) completeMake(highlightedMakeIndex);
-        return;
-      case "Tab":
-        if (hasTyped) completeMake(highlightedMakeIndex);
-        return;
-      case "ArrowDown":
-        e.preventDefault();
-        setHighlightedMakeIndex((prev) => (prev + 1) % filteredMakes.length);
-        return;
-      case "ArrowUp":
-        e.preventDefault();
-        setHighlightedMakeIndex((prev) => (prev - 1 + filteredMakes.length) % filteredMakes.length);
-        return;
-      case "Escape":
-        e.preventDefault();
-        setMakeDropdownOpen(false);
-        return;
-      default:
-        break;
+    const trimmed = (form.make || "").trim();
+    const hasTyped = trimmed.length > 0;
+    if (makeDropdownOpen && filteredMakes.length > 0) {
+      switch (e.key) {
+        case "Enter":
+          e.preventDefault();
+          if (hasTyped) completeMake(highlightedMakeIndex);
+          return;
+        case "Tab":
+          if (hasTyped) completeMake(highlightedMakeIndex);
+          return;
+        case "ArrowDown":
+          e.preventDefault();
+          setHighlightedMakeIndex((prev) => (prev + 1) % filteredMakes.length);
+          return;
+        case "ArrowUp":
+          e.preventDefault();
+          setHighlightedMakeIndex((prev) => (prev - 1 + filteredMakes.length) % filteredMakes.length);
+          return;
+        case "Escape":
+          e.preventDefault();
+          setMakeDropdownOpen(false);
+          return;
+        default:
+          break;
+      }
+    }
+    if (hasTyped && (e.key === "Enter" || e.key === "Tab") && filteredMakes.length === 0) {
+      if (e.key === "Enter") e.preventDefault();
+      update("make", toPascalCase(trimmed));
+      setMakeDropdownOpen(false);
     }
   };
 
@@ -252,10 +322,9 @@ export default function VehicleForm() {
 
   const handleMakeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     update("make", e.target.value);
-    const next = e.target.value.trim().toLowerCase();
-    const nextList = next
-      ? MAKE_OPTIONS.filter((m) => m.toLowerCase().startsWith(next))
-      : [...MAKE_OPTIONS];
+    const next = e.target.value.trim();
+    const base = [...MAKE_OPTIONS, ...customMakes.filter((m) => !MAKE_OPTIONS.some((p) => p.toLowerCase() === m.toLowerCase()))];
+    const nextList = next ? base.filter((m) => optionMatchesQuery(m, next)) : base;
     if (nextList.length > 0) {
       setMakeDropdownOpen(true);
       setHighlightedMakeIndex(0);
@@ -266,7 +335,11 @@ export default function VehicleForm() {
 
   const handleMakeBlur = () => {
     if (makeBlurTimerRef.current) clearTimeout(makeBlurTimerRef.current);
-    makeBlurTimerRef.current = setTimeout(() => setMakeDropdownOpen(false), 200);
+    makeBlurTimerRef.current = setTimeout(() => {
+      setMakeDropdownOpen(false);
+      const v = (form.make || "").trim();
+      if (v) update("make", toPascalCase(v));
+    }, 200);
   };
 
   /** Complete Year from first/highlighted suggestion. */
@@ -278,30 +351,36 @@ export default function VehicleForm() {
   };
 
   const handleYearKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!yearDropdownOpen || filteredYears.length === 0) return;
-    const hasTyped = String(form.year || "").trim().length > 0;
-    switch (e.key) {
-      case "Enter":
-        e.preventDefault();
-        if (hasTyped) completeYear(highlightedYearIndex);
-        return;
-      case "Tab":
-        if (hasTyped) completeYear(highlightedYearIndex);
-        return;
-      case "ArrowDown":
-        e.preventDefault();
-        setHighlightedYearIndex((prev) => (prev + 1) % filteredYears.length);
-        return;
-      case "ArrowUp":
-        e.preventDefault();
-        setHighlightedYearIndex((prev) => (prev - 1 + filteredYears.length) % filteredYears.length);
-        return;
-      case "Escape":
-        e.preventDefault();
-        setYearDropdownOpen(false);
-        return;
-      default:
-        break;
+    const yearVal = form.year ? Number(form.year) : 0;
+    const hasTyped = yearVal !== 0 && String(form.year || "").trim().length > 0;
+    if (yearDropdownOpen && filteredYears.length > 0) {
+      switch (e.key) {
+        case "Enter":
+          e.preventDefault();
+          if (hasTyped) completeYear(highlightedYearIndex);
+          return;
+        case "Tab":
+          if (hasTyped) completeYear(highlightedYearIndex);
+          return;
+        case "ArrowDown":
+          e.preventDefault();
+          setHighlightedYearIndex((prev) => (prev + 1) % filteredYears.length);
+          return;
+        case "ArrowUp":
+          e.preventDefault();
+          setHighlightedYearIndex((prev) => (prev - 1 + filteredYears.length) % filteredYears.length);
+          return;
+        case "Escape":
+          e.preventDefault();
+          setYearDropdownOpen(false);
+          return;
+        default:
+          break;
+      }
+    }
+    if (hasTyped && (e.key === "Enter" || e.key === "Tab") && filteredYears.length === 0) {
+      if (e.key === "Enter") e.preventDefault();
+      setYearDropdownOpen(false);
     }
   };
 
@@ -327,30 +406,37 @@ export default function VehicleForm() {
   };
 
   const handleModelKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!modelDropdownOpen || suggestedModels.length === 0) return;
-    const hasTyped = (form.model || "").trim().length > 0;
-    switch (e.key) {
-      case "Enter":
-        e.preventDefault();
-        if (hasTyped) completeModel(highlightedModelIndex);
-        return;
-      case "Tab":
-        if (hasTyped) completeModel(highlightedModelIndex);
-        return;
-      case "ArrowDown":
-        e.preventDefault();
-        setHighlightedModelIndex((prev) => (prev + 1) % suggestedModels.length);
-        return;
-      case "ArrowUp":
-        e.preventDefault();
-        setHighlightedModelIndex((prev) => (prev - 1 + suggestedModels.length) % suggestedModels.length);
-        return;
-      case "Escape":
-        e.preventDefault();
-        setModelDropdownOpen(false);
-        return;
-      default:
-        break;
+    const trimmed = (form.model || "").trim();
+    const hasTyped = trimmed.length > 0;
+    if (modelDropdownOpen && suggestedModels.length > 0) {
+      switch (e.key) {
+        case "Enter":
+          e.preventDefault();
+          if (hasTyped) completeModel(highlightedModelIndex);
+          return;
+        case "Tab":
+          if (hasTyped) completeModel(highlightedModelIndex);
+          return;
+        case "ArrowDown":
+          e.preventDefault();
+          setHighlightedModelIndex((prev) => (prev + 1) % suggestedModels.length);
+          return;
+        case "ArrowUp":
+          e.preventDefault();
+          setHighlightedModelIndex((prev) => (prev - 1 + suggestedModels.length) % suggestedModels.length);
+          return;
+        case "Escape":
+          e.preventDefault();
+          setModelDropdownOpen(false);
+          return;
+        default:
+          break;
+      }
+    }
+    if (hasTyped && (e.key === "Enter" || e.key === "Tab") && suggestedModels.length === 0) {
+      if (e.key === "Enter") e.preventDefault();
+      update("model", toPascalCase(trimmed));
+      setModelDropdownOpen(false);
     }
   };
 
@@ -365,22 +451,40 @@ export default function VehicleForm() {
   const handleModelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     update("model", e.target.value);
     const makeKey = (form.make || "").trim();
-    const forMake = makeKey ? (MODELS_BY_MAKE[makeKey] ?? []) : [];
-    const q = e.target.value.trim().toLowerCase();
-    const nextList = !q ? forMake : forMake.filter((m) => m.toLowerCase().startsWith(q));
+    if (!makeKey) {
+      setModelDropdownOpen(false);
+      return;
+    }
+    const predefinedKey = resolveMakeKey(makeKey, Object.keys(MODELS_BY_MAKE));
+    const predefined = predefinedKey ? (MODELS_BY_MAKE[predefinedKey] ?? []) : [];
+    const customKey = resolveMakeKey(makeKey, Object.keys(customModelsByMake));
+    const custom = customKey ? (customModelsByMake[customKey] ?? []) : [];
+    const forMake = [...predefined, ...custom.filter((m) => !predefined.some((p) => p.toLowerCase() === m.toLowerCase()))];
+    const q = e.target.value.trim();
+    const nextList = !q ? forMake : forMake.filter((m) => optionMatchesQuery(m, q));
     if (nextList.length > 0) {
       setModelDropdownOpen(true);
       setHighlightedModelIndex(0);
     } else {
-      setModelDropdownOpen(forMake.length > 0);
+      setModelDropdownOpen(false);
       setHighlightedModelIndex(0);
     }
   };
 
   const handleModelBlur = () => {
     if (modelBlurTimerRef.current) clearTimeout(modelBlurTimerRef.current);
-    modelBlurTimerRef.current = setTimeout(() => setModelDropdownOpen(false), 200);
+    modelBlurTimerRef.current = setTimeout(() => {
+      setModelDropdownOpen(false);
+      const v = (form.model || "").trim();
+      if (v) update("model", toPascalCase(v));
+    }, 200);
   };
+
+  useEffect(() => {
+    setCustomMakes(getCustomMakes());
+    setCustomYears(getCustomYears());
+    setCustomModelsByMake(getAllCustomModels());
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -465,6 +569,21 @@ export default function VehicleForm() {
     setSubmitting(true);
     try {
       await createVehicle(buildPayload());
+      const mk = (form.make || "").trim();
+      const md = (form.model || "").trim();
+      const yr = form.year ? Number(form.year) : 0;
+      if (mk && !MAKE_OPTIONS.some((m) => m.toLowerCase() === mk.toLowerCase())) {
+        addCustomMake(toPascalCase(mk));
+        setCustomMakes(getCustomMakes());
+      }
+      if (mk && md && !(MODELS_BY_MAKE[mk] ?? []).some((m) => m.toLowerCase() === md.toLowerCase())) {
+        addCustomModel(toPascalCase(mk), toPascalCase(md));
+        setCustomModelsByMake(getAllCustomModels());
+      }
+      if (yr && !yearOptions.includes(yr)) {
+        addCustomYear(yr);
+        setCustomYears(getCustomYears());
+      }
       router.push("/");
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Failed to create vehicle");
