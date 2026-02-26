@@ -21,7 +21,7 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 Transmission = Enum.TryParse<Transmission>(doc.Transmission, true, out var transmission) ? transmission : Transmission.Automatic,
                 FuelType = Enum.TryParse<FuelType>(doc.FuelType, true, out var fuelType) ? fuelType : FuelType.Gasoline,
                 Engine = doc.Engine ?? "",
-                Drive = ParseDrive(doc.Drive),
+                Drive = Enum.TryParse<Drive>(doc.Drive, true, out var drive) ? drive : Drive.FWD,
                 VIN = doc.VIN ?? "",
                 Exterior = doc.Exterior ?? "",
                 Interior = doc.Interior ?? "",
@@ -45,13 +45,13 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
             return vehicle;
         }
 
-        private static Drive ParseDrive(string? value)
-        {
-            if (string.IsNullOrWhiteSpace(value)) return default;
-            var normalized = value!.Trim().ToUpperInvariant();
-            if (normalized == "4WD") return Drive._4WD;
-            return Enum.Parse<Drive>(normalized, true);
-        }
+        //private static Drive ParseDrive(string? value)
+        //{
+        //    if (string.IsNullOrWhiteSpace(value)) return default;
+        //    var normalized = value!.Trim().ToUpperInvariant();
+        //    if (normalized == "4WD") return Drive._4WD;
+        //    return Enum.Parse<Drive>(normalized, true);
+        //}
 
         public static VehicleDocument ToDocument(this Vehicle domain)
             => new VehicleDocument

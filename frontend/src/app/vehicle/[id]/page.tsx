@@ -52,6 +52,7 @@ export default function VehicleDetailPage() {
     vehicle.drive && { label: "Drive", value: vehicle.drive },
     vehicle.transmission && { label: "Transmission", value: vehicle.transmission },
     vehicle.fuelType && { label: "Fuel type", value: vehicle.fuelType },
+    vehicle.title && { label: "Title", value: vehicle.title },
     vehicle.doors ? { label: "Doors", value: String(vehicle.doors) } : null,
     vehicle.seats ? { label: "Seats", value: String(vehicle.seats) } : null,
     vehicle.exterior && { label: "Exterior", value: vehicle.exterior },

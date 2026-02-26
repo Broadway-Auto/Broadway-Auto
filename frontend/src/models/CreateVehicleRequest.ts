@@ -12,6 +12,7 @@ export interface CreateVehicleRequest {
   mileage: number;
   transmission: string; // API expects string, e.g. "Automatic"
   fuelType: string; // API expects string, e.g. "Gasoline"
+  title: string; // API expects string, e.g. "Clean", "Salvage"
   engine: string;
   drive: string;
   vin: string;

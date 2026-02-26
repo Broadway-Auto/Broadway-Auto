@@ -23,6 +23,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             Mileage = vehicle.Mileage,
             Transmission = vehicle.Transmission.ToString(),
             FuelType = vehicle.FuelType.ToString(),
+            Title = vehicle.Title?.ToString(),
             Engine = vehicle.Engine,
             Drive = vehicle.Drive.ToString()?.TrimStart('_'),
             VIN = vehicle.VIN,
@@ -60,6 +61,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Mileage = doc.Mileage,
                 Transmission = doc.Transmission == null ? default : Enum.Parse<Transmission>(doc.Transmission, true),
                 FuelType = doc.FuelType == null ? default : Enum.Parse<FuelType>(doc.FuelType, true),
+                Title = string.IsNullOrWhiteSpace(doc.Title) ? default : Enum.Parse<Title>(doc.Title!.Trim(), true),
                 Engine = doc.Engine,
                 Drive = ParseDrive(doc.Drive!),
                 VIN = doc.VIN,
@@ -109,6 +111,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             Mileage = vehicle.Mileage,
             Transmission = vehicle.Transmission.ToString(),
             FuelType = vehicle.FuelType.ToString(),
+            Title = vehicle.Title?.ToString(),
             Engine = vehicle.Engine,
             Drive = vehicle.Drive.ToString()?.TrimStart('_'),
             VIN = vehicle.VIN,
@@ -146,6 +149,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Mileage = request.Mileage,
                 Transmission = request.ToTransmission(),
                 FuelType = request.ToFuelType(),
+                Title = request.ToTitle(),
                 Engine = request.Engine,
                 Drive = request.ToDrive(),
                 VIN = request.VIN,
@@ -190,6 +194,8 @@ namespace VehicleInventory.API.Contracts.Mapping
                 vehicle.Transmission = request.ToTransmission();
             if (!string.IsNullOrWhiteSpace(request.FuelType))
                 vehicle.FuelType = request.ToFuelType();
+            if (!string.IsNullOrWhiteSpace(request.Title))
+                vehicle.Title = request.ToTitle();
             if (request.Engine != null)
                 vehicle.Engine = request.Engine;
             if (!string.IsNullOrWhiteSpace(request.Drive))

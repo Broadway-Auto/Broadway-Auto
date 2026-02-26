@@ -38,6 +38,7 @@ namespace VehicleInventory.API.Contracts.Requests
         //public FuelType FuelType { get; set; }
         public string? Transmission { get; set; }
         public string? FuelType { get; set; }
+        public string? Title { get; set; }
         public string? Engine { get; set; }
         public string? Drive { get; set; }
         public string? VIN { get; set; }

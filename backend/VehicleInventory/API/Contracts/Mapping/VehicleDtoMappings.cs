@@ -9,6 +9,7 @@ namespace VehicleInventory.API.Contracts.Mapping
             => new()
             {
                 Id = vehicle.Id,
+                Title = vehicle.Title.ToString(),
                 Make = vehicle.Make,
                 Model = vehicle.Model,
                 Year = vehicle.Year,
@@ -17,7 +18,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Transmission = vehicle.Transmission.ToString(),
                 FuelType = vehicle.FuelType.ToString(),
                 Engine = vehicle.Engine,
-                Drive = vehicle.Drive.ToString().TrimStart('_'),
+                Drive = vehicle.Drive.ToString()?.TrimStart('_'),
                 VIN = vehicle.VIN,
                 Exterior = vehicle.Exterior,
                 Interior = vehicle.Interior,
@@ -34,7 +35,7 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Comments = vehicle.Comments,
                 Features = vehicle.Features ?? [],
                 ImageUrls = vehicle.ImageUrls ?? [],
-                MaintenanceRecords = (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto()).ToList()
+                MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto())]
             };
     }
 }

@@ -29,6 +29,7 @@ namespace VehicleInventory.API.Contracts.Responses
         public int? Mileage { get; init; }
         public string? Transmission { get; init; } = default!;
         public string? FuelType { get; init; } = default!;
+        public string? Title { get; init; } = default!;
         public string? Engine { get; init; } = default!;
         public string? Drive { get; init; } = default!;
         public string? VIN { get; init; } = default!;

@@ -29,7 +29,25 @@ namespace VehicleInventory.API.Controllers
             [FromQuery] decimal? price,
             [FromQuery] int? mileage,
             [FromQuery] Transmission? transmission,
-            [FromQuery] FuelType? fuelType)
+            [FromQuery] FuelType? fuelType,
+            [FromQuery] Title? title,
+            [FromQuery] string? engine,
+            [FromQuery] Drive? drive,
+            [FromQuery] string? vin,
+            [FromQuery] string? exterior,
+            [FromQuery] string? interior,
+            [FromQuery] int? doors,
+            [FromQuery] int? seats,
+            [FromQuery] int? mpgCity,
+            [FromQuery] int? mpgHighway,
+            [FromQuery] int? mpgCombined,
+            [FromQuery] int? horsepower,
+            [FromQuery] int? torque,
+            [FromQuery] int? cylinders,
+            [FromQuery] int? stockNumber,
+            [FromQuery] string? description,
+            [FromQuery] string? comments
+            )
         {
             var vehicles = await _vehicleService.SearchAsync(new VehicleSearchCriteria
             {
@@ -41,7 +59,25 @@ namespace VehicleInventory.API.Controllers
                 MinMileage = mileage.HasValue ? mileage.Value : null,
                 MaxMileage = mileage.HasValue ? mileage.Value : null,
                 Transmission = transmission,
-                FuelType = fuelType
+                FuelType = fuelType,
+                Title = title,
+                Engine = engine,
+                Drive = drive,
+                VIN = vin,
+                Exterior = exterior,
+                Interior = interior,
+                Doors = doors,
+                Seats = seats,
+                MpgCity = mpgCity,
+                MpgHighway = mpgHighway,
+                MpgCombined = mpgCombined,
+                Horsepower = horsepower,
+                Torque = torque,
+                Cylinders = cylinders,
+                StockNumber = stockNumber,
+                Description = description,
+                Comments = comments
+
             });
 
             // Fully qualify the ToDto method to resolve ambiguity

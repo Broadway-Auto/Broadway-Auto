@@ -11,6 +11,7 @@ export interface Vehicle {
   images: string[];
   transmission: string;
   fuelType: string;
+  title?: string;
   description: string;
   comments: string;
   features: string[];

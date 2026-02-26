@@ -18,6 +18,7 @@ import {
 const TRANSMISSION_OPTIONS = ["Automatic", "Manual", "CVT", "SemiAutomatic", "DualClutch"] as const;
 const FUEL_OPTIONS = ["Gasoline", "Diesel", "Electric", "Hybrid", "Hydrogen"] as const;
 const DRIVE_OPTIONS = ["FWD", "RWD", "AWD", "4WD"] as const;
+const TITLE_OPTIONS = ["Clean", "Salvage", "Rebuilt", "Branded", "Flood", "Hail", "Lemon", "Junk", "Unknown"] as const;
 
 /** Vehicle makes for Make field autocomplete, ordered by likelihood (popular/common first). */
 const MAKE_OPTIONS = [
@@ -36,6 +37,7 @@ const defaultForm: CreateVehicleRequest = {
   mileage: 0,
   transmission: "",
   fuelType: "",
+  title: "",
   engine: "",
   drive: "",
   vin: "",
@@ -554,6 +556,7 @@ export default function VehicleForm() {
       ...form,
       features: features.length ? features : [],
       engine: form.engine || "",
+      title: form.title || "",
       drive: form.drive || "",
       vin: form.vin || "",
       exterior: form.exterior || "",
@@ -785,6 +788,18 @@ export default function VehicleForm() {
               onChange={(e) => update("fuelType", e.target.value)}
             >
               {FUEL_OPTIONS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Title">
+            <select
+              className={inputClass}
+              value={form.title ?? ""}
+              onChange={(e) => update("title", e.target.value || "")}
+            >
+              <option value="">—</option>
+              {TITLE_OPTIONS.map((o) => (
                 <option key={o}>{o}</option>
               ))}
             </select>

@@ -13,6 +13,7 @@ export interface VehicleDto {
   mileage: number;
   transmission: string;
   fuelType: string;
+  title?: string;
   engine: string;
   drive: string;
   vin: string;

@@ -31,14 +31,9 @@ namespace VehicleInventory.Application.Services
     /// 
     /// </comments>
 
-    public class VehicleService : IVehicleService
+    public class VehicleService(IVehicleRepository repo) : IVehicleService
     {
-        private readonly IVehicleRepository _repo;
-
-        public VehicleService(IVehicleRepository repo)
-        {
-            _repo = repo;
-        }
+        private readonly IVehicleRepository _repo = repo;
 
         public Task<IReadOnlyList<Vehicle>> SearchAsync(VehicleSearchCriteria criteria)
             => _repo.SearchAsync(criteria);
