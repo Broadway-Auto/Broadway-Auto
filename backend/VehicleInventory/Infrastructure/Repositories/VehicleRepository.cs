@@ -1,4 +1,4 @@
-﻿using MongoDB.Driver;
+using MongoDB.Driver;
 using VehicleInventory.API.Contracts.Mapping;
 using VehicleInventory.Application.Services;
 using VehicleInventory.Domain.Models;
@@ -44,6 +44,72 @@ namespace VehicleInventory.Infrastructure.Repositories
 
             if (criteria.MaxPrice.HasValue)
                 filter &= filterBuilder.Lte(x => x.Price, criteria.MaxPrice.Value);
+
+            if (criteria.MinMileage.HasValue)
+                filter &= filterBuilder.Gte(x => x.Mileage, criteria.MinMileage.Value);
+
+            if (criteria.MaxMileage.HasValue)
+                filter &= filterBuilder.Lte(x => x.Mileage, criteria.MaxMileage.Value);
+
+            if (criteria.Transmission.HasValue)
+                filter &= filterBuilder.Eq(x => x.Transmission, criteria.Transmission.Value.ToString());
+
+            if (criteria.FuelType.HasValue)
+                filter &= filterBuilder.Eq(x => x.FuelType, criteria.FuelType.Value.ToString());
+
+            if (criteria.Title.HasValue)
+                filter &= filterBuilder.Eq(x => x.Title, criteria.Title.Value.ToString());
+
+            if (!string.IsNullOrWhiteSpace(criteria.Engine))
+                filter &= filterBuilder.Eq(x => x.Engine, criteria.Engine);
+
+            if (criteria.Drive.HasValue)
+            {
+                var driveStr = criteria.Drive.Value.ToString()?.TrimStart('_');
+                filter &= filterBuilder.Eq(x => x.Drive, driveStr);
+            }
+
+            if (!string.IsNullOrWhiteSpace(criteria.VIN))
+                filter &= filterBuilder.Eq(x => x.VIN, criteria.VIN);
+
+            if (!string.IsNullOrWhiteSpace(criteria.Exterior))
+                filter &= filterBuilder.Eq(x => x.Exterior, criteria.Exterior);
+
+            if (!string.IsNullOrWhiteSpace(criteria.Interior))
+                filter &= filterBuilder.Eq(x => x.Interior, criteria.Interior);
+
+            if (criteria.Doors.HasValue)
+                filter &= filterBuilder.Eq(x => x.Doors, criteria.Doors.Value);
+
+            if (criteria.Seats.HasValue)
+                filter &= filterBuilder.Eq(x => x.Seats, criteria.Seats.Value);
+
+            if (criteria.MpgCity.HasValue)
+                filter &= filterBuilder.Eq(x => x.MpgCity, criteria.MpgCity.Value);
+
+            if (criteria.MpgHighway.HasValue)
+                filter &= filterBuilder.Eq(x => x.MpgHighway, criteria.MpgHighway.Value);
+
+            if (criteria.MpgCombined.HasValue)
+                filter &= filterBuilder.Eq(x => x.MpgCombined, criteria.MpgCombined.Value);
+
+            if (criteria.Horsepower.HasValue)
+                filter &= filterBuilder.Eq(x => x.Horsepower, criteria.Horsepower.Value);
+
+            if (criteria.Torque.HasValue)
+                filter &= filterBuilder.Eq(x => x.Torque, criteria.Torque.Value);
+
+            if (criteria.Cylinders.HasValue)
+                filter &= filterBuilder.Eq(x => x.Cylinders, criteria.Cylinders.Value);
+
+            if (criteria.StockNumber.HasValue)
+                filter &= filterBuilder.Eq(x => x.StockNumber, criteria.StockNumber.Value);
+
+            if (!string.IsNullOrWhiteSpace(criteria.Description))
+                filter &= filterBuilder.Eq(x => x.Description, criteria.Description);
+
+            if (!string.IsNullOrWhiteSpace(criteria.Comments))
+                filter &= filterBuilder.Eq(x => x.Comments, criteria.Comments);
 
             var docs = await _collection.Find(filter).ToListAsync();
 

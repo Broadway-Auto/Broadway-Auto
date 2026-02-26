@@ -8,7 +8,6 @@ import { MODELS_BY_MAKE } from "../data/modelsByMake";
 import {
   getCustomMakes,
   addCustomMake,
-  getCustomModels,
   getAllCustomModels,
   addCustomModel,
   getCustomYears,
@@ -241,7 +240,7 @@ export default function VehicleForm() {
       ? customYears.filter((y) => !yearOptions.includes(y))
       : customYears.filter((y) => !yearOptions.includes(y) && String(y).includes(q));
     return [...predefined, ...customFiltered];
-  }, [form.year, customYears]);
+  }, [form.year, yearOptions, customYears]);
 
   /** Model suggestions for current make (predefined + custom); match when normalized option contains normalized query (substring, ignore case/spacing). Make key resolved case-insensitively. */
   const filteredModels = useMemo(() => {
@@ -566,7 +565,7 @@ export default function VehicleForm() {
     };
   }
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitError(null);
     setSubmitting(true);
@@ -960,7 +959,7 @@ export default function VehicleForm() {
         </h3>
         <Field label="Description">
           <textarea
-            className={inputClass + " min-h-[80px]"}
+            className={inputClass + " min-h-20"}
             onFocus={selectAllOnFocus}
             placeholder="Vehicle description"
             value={form.description ?? ""}
@@ -969,7 +968,7 @@ export default function VehicleForm() {
         </Field>
         <Field label="Comments">
           <textarea
-            className={inputClass + " min-h-[60px]"}
+            className={inputClass + " min-h-15"}
             onFocus={selectAllOnFocus}
             placeholder="Internal comments"
             value={form.comments ?? ""}
@@ -978,7 +977,7 @@ export default function VehicleForm() {
         </Field>
         <Field label="Features (comma or newline separated)">
           <textarea
-            className={inputClass + " min-h-[60px]"}
+            className={inputClass + " min-h-15"}
             onFocus={selectAllOnFocus}
             placeholder="e.g. Heated seats, Sunroof, Backup camera"
             value={featuresText}
@@ -1037,7 +1036,7 @@ export default function VehicleForm() {
         )}
         <div className="flex gap-2 flex-wrap items-center">
           <input
-            className={inputClass + " flex-1 min-w-[200px]"}
+            className={inputClass + " flex-1 min-w-50"}
             onFocus={selectAllOnFocus}
             placeholder="Or paste image URL (https://...)"
             value={imageUrlInput}
@@ -1139,7 +1138,7 @@ function MaintenanceRecordEntry({ onAdd }: { onAdd: (r: CreateMaintenanceRequest
         onChange={(e) => setDate(e.target.value)}
       />
       <input
-        className={inputClass + " flex-1 min-w-[120px]"}
+        className={inputClass + " flex-1 min-w-30"}
         onFocus={selectAllOnFocus}
         placeholder="Description"
         value={description}

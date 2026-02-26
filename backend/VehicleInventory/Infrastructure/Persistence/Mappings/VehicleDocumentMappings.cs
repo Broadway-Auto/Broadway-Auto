@@ -54,7 +54,7 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
         //}
 
         public static VehicleDocument ToDocument(this Vehicle domain)
-            => new VehicleDocument
+            => new()
             {
                 Id = domain.Id,
                 Title = domain.Title.ToString(),

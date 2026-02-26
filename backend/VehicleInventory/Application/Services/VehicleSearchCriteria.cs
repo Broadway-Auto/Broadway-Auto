@@ -1,4 +1,4 @@
-﻿using VehicleInventory.Domain.Models.Enums;
+using VehicleInventory.Domain.Models.Enums;
 
 namespace VehicleInventory.Application.Services
 {
@@ -21,6 +21,22 @@ namespace VehicleInventory.Application.Services
         public int? MaxMileage { get; init; }
         public Transmission? Transmission { get; init; }
         public FuelType? FuelType { get; init; }
-
+        public Title? Title { get; init; }
+        public string? Engine { get; init; }
+        public Drive? Drive { get; init; }
+        public string? VIN { get; init; }
+        public string? Exterior { get; init; }
+        public string? Interior { get; init; }
+        public int? Doors { get; init; }
+        public int? Seats { get; init; }
+        public int? MpgCity { get; init; }
+        public int? MpgHighway { get; init; }
+        public int? MpgCombined { get; init; }
+        public int? Horsepower { get; init; }
+        public int? Torque { get; init; }
+        public int? Cylinders { get; init; }
+        public int? StockNumber { get; init; }
+        public string? Description { get; init; }
+        public string? Comments { get; init; }
     }
 }

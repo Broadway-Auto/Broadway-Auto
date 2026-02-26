@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useRouter } from "next/navigation";
-import { createVehicle } from "../api/vehicleApi";
+import { createVehicle } from "../lib/vehicleApi";
 import { CreateVehicleRequest } from "../models/CreateVehicleRequest";
 
 export default function CreateVehiclePage() {
@@ -33,14 +32,15 @@ export default function CreateVehiclePage() {
       mileage: 0,
       transmission: "Automatic" as CreateVehicleRequest["transmission"],
       fuelType: "Gasoline" as CreateVehicleRequest["fuelType"],
+      title: "Clean" as CreateVehicleRequest["title"],
       imageUrls: [],
       engine: "",
-      drive: "",
+      drive: "FWD" as CreateVehicleRequest["drive"],
       vin: "",
       exterior: "",
       interior: "",
       doors: 0,
-      seats: 0, 
+      seats: 0,
       features: [],
       description: "",
       comments: "",
@@ -51,7 +51,7 @@ export default function CreateVehiclePage() {
       mpgHighway: 0,
       mpgCombined: 0,
       horsepower: 0,
-      torque: 0
+      torque: 0,
    });
 
    const update = <K extends keyof CreateVehicleRequest>(
