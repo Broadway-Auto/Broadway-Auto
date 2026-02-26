@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CreateVehicleRequest, CreateMaintenanceRequest } from "../models/CreateVehicleRequest";
 import { createVehicle, uploadVehicleImages } from "../lib/vehicleApi";
@@ -524,7 +525,7 @@ export default function VehicleForm() {
       setImageUploading(false);
       setImageUploadProgress(null);
       e.target.value = "";
-      fileInputRef.current?.value && (fileInputRef.current.value = "");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
@@ -1055,8 +1056,8 @@ export default function VehicleForm() {
           <ul className="flex flex-wrap gap-3">
             {form.imageUrls.map((url, i) => (
               <li key={i} className="relative group">
-                <div className="w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800">
-                  <img src={url} alt="" className="w-full h-full object-cover" />
+                <div className="relative w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                  <Image src={url} alt="" fill sizes="96px" className="object-cover" />
                 </div>
                 <button
                   type="button"
