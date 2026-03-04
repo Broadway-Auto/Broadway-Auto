@@ -9,11 +9,21 @@ const SWIPE_THRESHOLD_PX = 50;
 type VehicleImageCarouselProps = {
   imageUrls: string[];
   alt: string;
+  lightboxOpen?: boolean;
+  onLightboxOpenChange?: (open: boolean) => void;
 };
 
-export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCarouselProps) {
+export default function VehicleImageCarousel({
+  imageUrls,
+  alt,
+  lightboxOpen: controlledLightboxOpen,
+  onLightboxOpenChange,
+}: VehicleImageCarouselProps) {
   const [index, setIndex] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [internalLightboxOpen, setInternalLightboxOpen] = useState(false);
+  const isControlled = onLightboxOpenChange != null;
+  const lightboxOpen = isControlled ? (controlledLightboxOpen ?? false) : internalLightboxOpen;
+  const setLightboxOpen = isControlled ? onLightboxOpenChange! : setInternalLightboxOpen;
   const [failedIndices, setFailedIndices] = useState<Set<number>>(new Set());
   const touchStartX = useRef<number | null>(null);
   const didSwipe = useRef(false);
@@ -59,8 +69,9 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
       didSwipe.current = false;
       return;
     }
+    if (failedIndices.has(index)) return;
     setLightboxOpen(true);
-  }, []);
+  }, [index, failedIndices, setLightboxOpen]);
 
   const prevIndex = (index - 1 + count) % count;
   const nextIndex = (index + 1) % count;
@@ -129,13 +140,13 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
 
           {/* Center: main image — click to enlarge with magnifier */}
           <div
-            className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y cursor-zoom-in"
+            className={`flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y ${failedIndices.has(index) ? "cursor-default" : "cursor-zoom-in"}`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onClick={handleCenterClick}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === "Enter" && setLightboxOpen(true)}
+            onKeyDown={(e) => e.key === "Enter" && !failedIndices.has(index) && setLightboxOpen(true)}
             aria-label="View enlarged image"
           >
             <div className="aspect-[3/4] relative pointer-events-none overflow-hidden">

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState, useCallback } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { VehicleDto } from "../../../models/Vehicle";
-import { getVehicle } from "../../../lib/vehicleApi";
+import { getVehicle, deleteVehicle } from "../../../lib/vehicleApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
+import { useAuth } from "../../../components/AuthProvider";
 
 function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -17,9 +18,30 @@ function formatMileage(n: number) {
 
 export default function VehicleDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id;
+  const { isAdmin } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const handleEscape = useCallback(() => {
+    if (lightboxOpen) {
+      setLightboxOpen(false);
+    } else {
+      router.push("/");
+    }
+  }, [lightboxOpen, router]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleEscape();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleEscape]);
 
   useEffect(() => {
     if (!id) return; 
@@ -75,16 +97,71 @@ export default function VehicleDetailPage() {
   return (
     <main className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950/50">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
-        <Link href="/" className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 mb-8 transition-colors">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-          Back to inventory
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <Link href="/" className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            Back to inventory
+          </Link>
+          {isAdmin && (
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/vehicle/${id}/edit`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+              >
+                Edit
+              </Link>
+              {!deleteConfirm ? (
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirm(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/50 px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
+                >
+                  Delete
+                </button>
+              ) : (
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="text-neutral-600 dark:text-neutral-400">Remove this vehicle?</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!id) return;
+                      setDeleting(true);
+                      try {
+                        await deleteVehicle(id);
+                        router.replace("/");
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : "Failed to delete");
+                      } finally {
+                        setDeleting(false);
+                        setDeleteConfirm(false);
+                      }
+                    }}
+                    disabled={deleting}
+                    className="rounded bg-red-600 text-white px-2 py-1 text-sm font-medium hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {deleting ? "Deleting…" : "Yes, delete"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirm(false)}
+                    disabled={deleting}
+                    className="rounded border border-neutral-300 dark:border-neutral-600 px-2 py-1 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Lazy-susan / turntable image carousel */}
         <section className="mb-10">
           <VehicleImageCarousel
             imageUrls={vehicle.imageUrls?.length ? vehicle.imageUrls : []}
             alt={title}
+            lightboxOpen={lightboxOpen}
+            onLightboxOpenChange={setLightboxOpen}
           />
         </section>
 

@@ -1,4 +1,5 @@
 import { API_BASE } from "../config/api";
+import { authHeaders, clearStoredTokenAndNotify, SESSION_EXPIRED_MESSAGE } from "./authApi";
 import { VehicleDto } from "../models/Vehicle";
 import { CreateVehicleRequest } from "../models/CreateVehicleRequest";
 
@@ -41,8 +42,13 @@ async function uploadOne(file: File): Promise<string> {
   formData.append("files", file);
   const res = await fetch(`${API_BASE}/upload/images`, {
     method: "POST",
+    headers: authHeaders(),
     body: formData,
   });
+  if (res.status === 401) {
+    clearStoredTokenAndNotify();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
+  }
   await ensureOk(res, "Failed to upload images");
   const data = (await res.json()) as { urls: string[] };
   const urls = data.urls ?? [];
@@ -79,9 +85,13 @@ export async function createVehicle(
   try {
     const response = await fetch(`${API_BASE}/vehicles`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify(request),
     });
+    if (response.status === 401) {
+      clearStoredTokenAndNotify();
+      throw new Error(SESSION_EXPIRED_MESSAGE);
+    }
     if (!response.ok) {
       let message = "Failed to create vehicle";
       try {
@@ -108,5 +118,39 @@ export async function createVehicle(
       );
     }
     throw e;
+  }
+}
+
+export async function updateVehicle(id: string, request: CreateVehicleRequest): Promise<VehicleDto> {
+  const response = await fetch(`${API_BASE}/vehicles/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(request),
+  });
+  if (response.status === 401) {
+    clearStoredTokenAndNotify();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
+  }
+  if (response.status === 404) throw new Error("Vehicle not found");
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Failed to update vehicle");
+  }
+  return response.json();
+}
+
+export async function deleteVehicle(id: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/vehicles/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (response.status === 401) {
+    clearStoredTokenAndNotify();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
+  }
+  if (response.status === 404) throw new Error("Vehicle not found");
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "Failed to delete vehicle");
   }
 }

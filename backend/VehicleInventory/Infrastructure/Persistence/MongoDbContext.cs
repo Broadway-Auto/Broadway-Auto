@@ -29,6 +29,9 @@ namespace VehicleInventory.Infrastructure.Persistence
         public IMongoCollection<VehicleDocument> Vehicles
             => GetCollection<VehicleDocument>("vehicles");
 
+        public IMongoCollection<AdminUserDocument> AdminUsers
+            => GetCollection<AdminUserDocument>("adminUsers");
+
         /// <summary>
         /// GridFS bucket for vehicle images (stored in DB so they move with the data).
         /// </summary>

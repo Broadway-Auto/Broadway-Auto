@@ -1,3 +1,6 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using VehicleInventory.API.Middleware;
 using VehicleInventory.Application.Services;
 using VehicleInventory.Infrastructure.Persistence;
@@ -94,11 +97,36 @@ builder.Services.AddSingleton<MongoDbContext>();
 
 #endregion
 
+#region Auth (JWT + Admin users in DB)
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<AdminSeedSettings>(builder.Configuration.GetSection(AdminSeedSettings.SectionName));
+
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey ?? "")),
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+builder.Services.AddAuthorization();
+
+#endregion
+
 
 #region Application Services
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();
+builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
 var app = builder.Build();
 
 #endregion
@@ -136,6 +164,7 @@ app.UseStaticFiles(new StaticFileOptions
 
 #endregion
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

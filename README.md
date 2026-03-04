@@ -32,6 +32,27 @@ dotnet run
 
   **If you use MongoDB Atlas:** you may need to **allow this machine’s IP** so the backend can connect. In the [Atlas Console](https://cloud.mongodb.com/) → your project → **Network Access** → **Add IP Address**, add your current IP (or “Allow Access from Anywhere” `0.0.0.0/0` for development only). If the backend can’t reach Atlas, you’ll see connection errors or empty/error responses when loading inventory.
 
+  **Admin login (add / edit / delete vehicles):** Admins are stored in MongoDB and can log in from anywhere with username and password. Browsing is public; only authenticated admins can create, update, or delete vehicles and upload images.
+
+  1. **JWT secret** (min 32 characters; use a long random string):
+     ```bash
+     dotnet user-secrets set "Jwt:SecretKey" "YOUR_LONG_SECRET_KEY_AT_LEAST_32_CHARS"
+     ```
+  2. **Seed the first admin** (only when there are no admins yet). Set a one-time secret, then call the seed endpoint:
+     ```bash
+     dotnet user-secrets set "AdminSeed:SecretKey" "a-secret-only-you-know"
+     ```
+     With the backend running:
+     ```bash
+     curl -X POST http://localhost:5216/api/v1/auth/seed-admin -H "Content-Type: application/json" -d "{\"secretKey\":\"a-secret-only-you-know\",\"username\":\"admin\",\"password\":\"YourSecurePassword\"}"
+     ```
+  3. **Log in** in the app via **Admin** in the nav using that username and password. After login you’ll see **Add Vehicle**, **Edit**, and **Delete** on vehicle pages.
+  4. **Add more admins:** Any logged-in admin can create another admin (e.g. from the **Admin** page after logging in, or via API):
+     ```bash
+     curl -X POST http://localhost:5216/api/v1/auth/admin-users -H "Content-Type: application/json" -H "Authorization: Bearer YOUR_JWT_TOKEN" -d "{\"username\":\"another_admin\",\"password\":\"AtLeast8Chars\"}"
+     ```
+     New admins can log in from any device or location with their username and password.
+
 ### 2. Frontend (Next.js)
 
 In a **second terminal**, from the repo root:

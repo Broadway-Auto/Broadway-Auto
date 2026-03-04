@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VehicleInventory.Application.Services;
 
@@ -26,6 +27,7 @@ public class UploadController : ControllerBase
     /// Upload one or more vehicle images. Returns a list of URLs to use in Vehicle.ImageUrls (stored in DB).
     /// </summary>
     [HttpPost("images")]
+    [Authorize(Roles = "Admin")]
     [RequestSizeLimit(50 * 1024 * 1024)] // 50 MB total request
     [RequestFormLimits(MultipartBodyLengthLimit = 50 * 1024 * 1024, ValueCountLimit = 2048)]
     public async Task<IActionResult> UploadImages([FromForm] IFormFileCollection? files, CancellationToken cancellationToken = default)

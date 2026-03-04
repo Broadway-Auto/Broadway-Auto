@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -96,6 +97,7 @@ namespace VehicleInventory.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateVehicleAsync(CreateVehicleRequest request)
         {
             var vehicle = request.ToDomain();
@@ -109,9 +111,11 @@ namespace VehicleInventory.API.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteVehicleAsync(Guid id) => await _vehicleService.DeleteAsync(id) ? NoContent() : NotFound();
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateVehicleAsync(Guid id, UpdateVehicleRequest request)
         {
             var existingVehicle = await _vehicleService.GetByIdAsync(id);

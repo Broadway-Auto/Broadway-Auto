@@ -4,7 +4,8 @@ import { useState, useRef, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { CreateVehicleRequest, CreateMaintenanceRequest } from "../models/CreateVehicleRequest";
-import { createVehicle, uploadVehicleImages } from "../lib/vehicleApi";
+import { createVehicle, updateVehicle, uploadVehicleImages } from "../lib/vehicleApi";
+import { SESSION_EXPIRED_MESSAGE } from "../lib/authApi";
 import { MODELS_BY_MAKE } from "../data/modelsByMake";
 import {
   getCustomMakes,
@@ -109,12 +110,26 @@ function resolveMakeKey(enteredMake: string, keys: string[]): string | null {
   return key ?? null;
 }
 
-export default function VehicleForm() {
+type VehicleFormProps = {
+  /** When set, form is in edit mode: initializes from initialData and submit calls updateVehicle. */
+  vehicleId?: string;
+  initialData?: CreateVehicleRequest;
+  /** Called when API returns 401 (e.g. session expired). Use to redirect to login with return URL. */
+  onSessionExpired?: () => void;
+};
+
+export default function VehicleForm({ vehicleId, initialData, onSessionExpired }: VehicleFormProps = {}) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<CreateVehicleRequest>(defaultForm);
-  const [featuresText, setFeaturesText] = useState("");
+  const [form, setForm] = useState<CreateVehicleRequest>(initialData ?? defaultForm);
+  useEffect(() => {
+    if (initialData) {
+      setForm(initialData);
+      setFeaturesText(initialData.features?.join(", ") ?? "");
+    }
+  }, [initialData]);
+  const [featuresText, setFeaturesText] = useState(initialData?.features?.join(", ") ?? "");
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
   const [imageUploadProgress, setImageUploadProgress] = useState<{ current: number; total: number } | null>(null);
@@ -571,25 +586,36 @@ export default function VehicleForm() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      await createVehicle(buildPayload());
-      const mk = (form.make || "").trim();
-      const md = (form.model || "").trim();
-      const yr = form.year ? Number(form.year) : 0;
-      if (mk && !MAKE_OPTIONS.some((m) => m.toLowerCase() === mk.toLowerCase())) {
-        addCustomMake(toPascalCase(mk));
-        setCustomMakes(getCustomMakes());
+      const payload = buildPayload();
+      if (vehicleId) {
+        await updateVehicle(vehicleId, payload);
+        router.push(`/vehicle/${vehicleId}`);
+      } else {
+        await createVehicle(payload);
+        const mk = (form.make || "").trim();
+        const md = (form.model || "").trim();
+        const yr = form.year ? Number(form.year) : 0;
+        if (mk && !MAKE_OPTIONS.some((m) => m.toLowerCase() === mk.toLowerCase())) {
+          addCustomMake(toPascalCase(mk));
+          setCustomMakes(getCustomMakes());
+        }
+        if (mk && md && !(MODELS_BY_MAKE[mk] ?? []).some((m) => m.toLowerCase() === md.toLowerCase())) {
+          addCustomModel(toPascalCase(mk), toPascalCase(md));
+          setCustomModelsByMake(getAllCustomModels());
+        }
+        if (yr && !yearOptions.includes(yr)) {
+          addCustomYear(yr);
+          setCustomYears(getCustomYears());
+        }
+        router.push("/");
       }
-      if (mk && md && !(MODELS_BY_MAKE[mk] ?? []).some((m) => m.toLowerCase() === md.toLowerCase())) {
-        addCustomModel(toPascalCase(mk), toPascalCase(md));
-        setCustomModelsByMake(getAllCustomModels());
-      }
-      if (yr && !yearOptions.includes(yr)) {
-        addCustomYear(yr);
-        setCustomYears(getCustomYears());
-      }
-      router.push("/");
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to create vehicle");
+      const message = err instanceof Error ? err.message : (vehicleId ? "Failed to update vehicle" : "Failed to create vehicle");
+      if (message === SESSION_EXPIRED_MESSAGE && onSessionExpired) {
+        onSessionExpired();
+        return;
+      }
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
@@ -597,7 +623,7 @@ export default function VehicleForm() {
 
   return (
     <form onSubmit={submit} className="max-w-4xl space-y-8">
-      <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Add Vehicle</h2>
+      <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{vehicleId ? "Edit Vehicle" : "Add Vehicle"}</h2>
 
       {submitError && (
         <p className="text-red-600 dark:text-red-400 text-sm">{submitError}</p>
@@ -1097,7 +1123,7 @@ export default function VehicleForm() {
         disabled={submitting}
         className="rounded-lg bg-neutral-900 dark:bg-neutral-100 px-6 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 transition-colors"
       >
-        {submitting ? "Creating…" : "Create vehicle"}
+        {submitting ? (vehicleId ? "Saving…" : "Creating…") : (vehicleId ? "Save changes" : "Create vehicle")}
       </button>
     </form>
   );

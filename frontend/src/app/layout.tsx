@@ -4,6 +4,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { AuthProvider } from "../components/AuthProvider";
+import { NavLinks } from "../components/NavLinks";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,25 +43,22 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col`}
       >
         <ThemeProvider>
-          <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-neutral-900/80 sticky top-0 z-10">
-            <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-6">
-              <Link href="/" className="font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
-                Broadway Auto
-              </Link>
-              <div className="flex items-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
-                <Link href="/" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Home</Link>
-                <Link href="/inventory" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Inventory</Link>
-                <Link href="/create" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">Add Vehicle</Link>
-                <ThemeToggle />
-              </div>
-            </nav>
-          </header>
-          <main className="flex-1">
-            {children}
-          </main>
-          <footer className="border-t border-neutral-200 dark:border-neutral-800 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
-            © {new Date().getFullYear()} Broadway Auto. All rights reserved.
-          </footer>
+          <AuthProvider>
+            <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-neutral-900/80 sticky top-0 z-10">
+              <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-6">
+                <Link href="/" className="font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  Broadway Auto
+                </Link>
+                <NavLinks />
+              </nav>
+            </header>
+            <main className="flex-1">
+              {children}
+            </main>
+            <footer className="border-t border-neutral-200 dark:border-neutral-800 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+              © {new Date().getFullYear()} Broadway Auto. All rights reserved.
+            </footer>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
