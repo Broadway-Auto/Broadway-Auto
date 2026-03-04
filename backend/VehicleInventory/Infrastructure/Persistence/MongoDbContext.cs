@@ -1,5 +1,6 @@
-﻿using Microsoft.Extensions.Options;
-using MongoDB.Driver; 
+using Microsoft.Extensions.Options;
+using MongoDB.Driver;
+using MongoDB.Driver.GridFS;
 using VehicleInventory.Infrastructure.Persistence.Documents;
 using VehicleInventory.Infrastructure.Settings;
 
@@ -25,8 +26,13 @@ namespace VehicleInventory.Infrastructure.Persistence
         public IMongoCollection<TDocument> GetCollection<TDocument>(string name)
             => _database.GetCollection<TDocument>(name);
 
-        // Optional strongly-typed accessor
         public IMongoCollection<VehicleDocument> Vehicles
             => GetCollection<VehicleDocument>("vehicles");
+
+        /// <summary>
+        /// GridFS bucket for vehicle images (stored in DB so they move with the data).
+        /// </summary>
+        public IGridFSBucket GetVehicleImagesBucket()
+            => new GridFSBucket(_database, new GridFSBucketOptions { BucketName = "vehicleImages" });
     }
 }

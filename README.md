@@ -54,3 +54,15 @@ npm run dev
 | Swagger    | https://localhost:7216/swagger |
 
 Start the backend first, then the frontend. Open http://localhost:3000 to use the site.
+
+---
+
+## Vehicle images (stored in the database)
+
+Vehicle images are stored in **MongoDB GridFS**, not on the server’s filesystem. That way they move with the database when you change machines or deploy elsewhere.
+
+- **Bucket name:** `vehicleImages` (one bucket for all vehicle images).
+- **Where to find them:** In the same database as your app (e.g. `VehicleInventoryDev`), look for the collections **`vehicleImages.files`** (metadata: filename, size, `metadata.contentType`, `_id`) and **`vehicleImages.chunks`** (binary data). The `_id` in `vehicleImages.files` is the id used in URLs like `/api/v1/images/{id}`.
+
+- **New uploads** are saved to GridFS and get URLs like `/api/v1/images/{id}`. These are returned when you upload from the Create/Edit vehicle form.
+- **Old vehicles** that still have `/uploads/vehicles/...` URLs point to files that no longer exist if you moved machines. The UI will show “No image” for those when the request 404s. To fix the data (optional): in MongoDB Compass, open your database and the `vehicles` collection, and for each document that has `imageUrls` pointing to `/uploads/...`, either set `imageUrls` to `[]` or replace them with new image IDs after re-uploading the photos. New uploads will always be stored in the DB.

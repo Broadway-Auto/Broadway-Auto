@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import ImageLightbox from "./ImageLightbox";
+import { toSameOriginImageUrl } from "../lib/imageUrl";
 
 const SWIPE_THRESHOLD_PX = 50;
 
@@ -13,10 +14,15 @@ type VehicleImageCarouselProps = {
 export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCarouselProps) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [failedIndices, setFailedIndices] = useState<Set<number>>(new Set());
   const touchStartX = useRef<number | null>(null);
   const didSwipe = useRef(false);
   const count = imageUrls.length;
   const hasMultiple = count > 1;
+
+  const markFailed = useCallback((i: number) => {
+    setFailedIndices((prev) => new Set(prev).add(i));
+  }, []);
 
   const goPrev = useCallback(() => {
     setIndex((i) => (i - 1 + count) % count);
@@ -107,11 +113,16 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
               aria-label="View previous image"
             >
               <div className="aspect-[3/4] relative w-full overflow-hidden">
-                <img
-                  src={imageUrls[prevIndex]}
-                  alt=""
-                  className="absolute inset-0 w-full h-full object-cover object-center"
-                />
+                {failedIndices.has(prevIndex) ? (
+                  <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">No image</div>
+                ) : (
+                  <img
+                    src={toSameOriginImageUrl(imageUrls[prevIndex])}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                    onError={() => markFailed(prevIndex)}
+                  />
+                )}
               </div>
             </div>
           )}
@@ -128,17 +139,22 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
             aria-label="View enlarged image"
           >
             <div className="aspect-[3/4] relative pointer-events-none overflow-hidden">
-              <img
-                src={imageUrls[index]}
-                alt={alt}
-                className="absolute inset-0 w-full h-full object-cover object-center select-none"
-                draggable={false}
-              />
+              {failedIndices.has(index) ? (
+                <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
+              ) : (
+                <img
+                  src={toSameOriginImageUrl(imageUrls[index])}
+                  alt={alt}
+                  className="absolute inset-0 w-full h-full object-cover object-center select-none"
+                  draggable={false}
+                  onError={() => markFailed(index)}
+                />
+              )}
             </div>
           </div>
 
           <ImageLightbox
-            src={imageUrls[index]}
+            src={failedIndices.has(index) ? "" : toSameOriginImageUrl(imageUrls[index])}
             alt={alt}
             open={lightboxOpen}
             onClose={() => setLightboxOpen(false)}
@@ -155,11 +171,16 @@ export default function VehicleImageCarousel({ imageUrls, alt }: VehicleImageCar
               aria-label="View next image"
             >
               <div className="aspect-[3/4] relative w-full overflow-hidden">
-                <img
-                  src={imageUrls[nextIndex]}
-                  alt=""
-                  className="absolute inset-0 w-full h-full object-cover object-center"
-                />
+                {failedIndices.has(nextIndex) ? (
+                  <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">No image</div>
+                ) : (
+                  <img
+                    src={toSameOriginImageUrl(imageUrls[nextIndex])}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                    onError={() => markFailed(nextIndex)}
+                  />
+                )}
               </div>
             </div>
           )}

@@ -2,6 +2,7 @@ using VehicleInventory.API.Middleware;
 using VehicleInventory.Application.Services;
 using VehicleInventory.Infrastructure.Persistence;
 using VehicleInventory.Infrastructure.Repositories;
+using VehicleInventory.Infrastructure.Services;
 using VehicleInventory.Infrastructure.Settings;
 using ApiVersion = Asp.Versioning.ApiVersion;
 
@@ -97,6 +98,7 @@ builder.Services.AddSingleton<MongoDbContext>();
 #region Application Services
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();
 var app = builder.Build();
 
 #endregion

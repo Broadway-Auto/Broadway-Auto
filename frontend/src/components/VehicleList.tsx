@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { VehicleDto } from "../models/Vehicle";
 import { getVehicles } from "../lib/vehicleApi";
+import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 
 type VehicleListProps = {
@@ -36,6 +37,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [showImages, setShowImages] = useState(true);
+  const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     setShowImages(getStoredShowImages());
@@ -119,13 +121,18 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-700 overflow-hidden relative" style={{ paddingBottom: "100%" }}>
                     <div className="absolute inset-0">
                       {v.imageUrls?.[0] ? (
-                        <img
-                          src={v.imageUrls[0]}
-                          alt={`${v.year} ${v.make} ${v.model}`}
-                          className="w-full h-full object-cover object-center block"
-                          loading="eager"
-                          decoding="async"
-                        />
+                        failedImageUrls.has(v.imageUrls[0]) ? (
+                          <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                        ) : (
+                          <img
+                            src={toSameOriginImageUrl(v.imageUrls[0])}
+                            alt={`${v.year} ${v.make} ${v.model}`}
+                            className="w-full h-full object-cover object-center block"
+                            loading="eager"
+                            decoding="async"
+                            onError={() => setFailedImageUrls((prev) => new Set(prev).add(v.imageUrls![0]))}
+                          />
+                        )
                       ) : (
                         <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
                       )}
