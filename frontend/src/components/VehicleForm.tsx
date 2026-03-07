@@ -116,17 +116,26 @@ type VehicleFormProps = {
   initialData?: CreateVehicleRequest;
   /** Called when API returns 401 (e.g. session expired). Use to redirect to login with return URL. */
   onSessionExpired?: () => void;
+  /** When true, show a floating submit button in the bottom-right (for create page). */
+  showFloatingSubmit?: boolean;
+  /** Called when the form becomes dirty (user has changed any field) or is reset. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
-export default function VehicleForm({ vehicleId, initialData, onSessionExpired }: VehicleFormProps = {}) {
+export default function VehicleForm({ vehicleId, initialData, onSessionExpired, showFloatingSubmit, onDirtyChange }: VehicleFormProps = {}) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<CreateVehicleRequest>(initialData ?? defaultForm);
+  const [isDirty, setDirty] = useState(false);
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
   useEffect(() => {
     if (initialData) {
       setForm(initialData);
       setFeaturesText(initialData.features?.join(", ") ?? "");
+      setDirty(false);
     }
   }, [initialData]);
   const [featuresText, setFeaturesText] = useState(initialData?.features?.join(", ") ?? "");
@@ -151,6 +160,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired }
   function update<K extends keyof CreateVehicleRequest>(field: K, value: CreateVehicleRequest[K]) {
     setForm((prev) => ({ ...prev, [field]: value }));
     setSubmitError(null);
+    setDirty(true);
   }
 
   /** Select all text when input receives focus so user can replace by typing. */
@@ -622,7 +632,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired }
   }
 
   return (
-    <form onSubmit={submit} className="max-w-4xl space-y-8">
+    <form id="vehicle-form" onSubmit={submit} className="max-w-4xl space-y-8">
       <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{vehicleId ? "Edit Vehicle" : "Add Vehicle"}</h2>
 
       {submitError && (
@@ -1008,7 +1018,10 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired }
             onFocus={selectAllOnFocus}
             placeholder="e.g. Heated seats, Sunroof, Backup camera"
             value={featuresText}
-            onChange={(e) => setFeaturesText(e.target.value)}
+            onChange={(e) => {
+              setFeaturesText(e.target.value);
+              setDirty(true);
+            }}
             onBlur={syncFeaturesFromText}
           />
         </Field>
@@ -1125,6 +1138,20 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired }
       >
         {submitting ? (vehicleId ? "Saving…" : "Creating…") : (vehicleId ? "Save changes" : "Create vehicle")}
       </button>
+
+      {showFloatingSubmit && !vehicleId && (
+        <button
+          type="submit"
+          disabled={submitting}
+          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-neutral-900 dark:bg-neutral-100 px-5 py-3 text-sm font-medium text-white dark:text-neutral-900 shadow-lg hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900"
+          aria-label="Create vehicle"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          {submitting ? "Creating…" : "Create Vehicle"}
+        </button>
+      )}
     </form>
   );
 }

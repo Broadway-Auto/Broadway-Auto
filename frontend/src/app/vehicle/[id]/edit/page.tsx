@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { VehicleDto } from "../../../../models/Vehicle";
@@ -52,6 +52,7 @@ export default function VehicleEditPage() {
   const { isAdmin, isLoading: authLoading } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAdmin) {
@@ -63,6 +64,34 @@ export default function VehicleEditPage() {
       .then(setVehicle)
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicle"));
   }, [id, isAdmin, authLoading, router]);
+
+  const confirmThenNavigate = useCallback(
+    (navigate: () => void) => {
+      if (isDirty) {
+        const discard = window.confirm("You have unsaved changes. Discard them and go back?");
+        if (discard) navigate();
+      } else {
+        navigate();
+      }
+    },
+    [isDirty]
+  );
+
+  const handleBackToVehicle = useCallback(() => {
+    if (id) confirmThenNavigate(() => router.push(`/vehicle/${id}`));
+  }, [id, confirmThenNavigate, router]);
+
+  const handleEscape = useCallback(() => {
+    confirmThenNavigate(() => router.back());
+  }, [confirmThenNavigate, router]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleEscape();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleEscape]);
 
   if (authLoading || (!vehicle && !error)) {
     return (
@@ -87,13 +116,18 @@ export default function VehicleEditPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
-      <Link href={`/vehicle/${id}`} className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:underline mb-6">
+      <button
+        type="button"
+        onClick={handleBackToVehicle}
+        className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:underline transition-colors mb-6"
+      >
         ← Back to vehicle
-      </Link>
+      </button>
       <VehicleForm
         vehicleId={id}
         initialData={vehicleToInitialData(vehicle)}
         onSessionExpired={() => router.replace(`/admin/login?redirect=/vehicle/${id}/edit`)}
+        onDirtyChange={setDirty}
       />
     </main>
   );
