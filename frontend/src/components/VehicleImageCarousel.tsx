@@ -9,6 +9,8 @@ const SWIPE_THRESHOLD_PX = 50;
 const PRELOAD_RADIUS = 10;
 /** After idle, preload remaining images so any dot click is instant */
 const IDLE_PRELOAD_DELAY_MS = 300;
+/** Duration of the center image slide animation */
+const SLIDE_DURATION_MS = 320;
 
 type VehicleImageCarouselProps = {
   imageUrls: string[];
@@ -177,7 +179,7 @@ export default function VehicleImageCarousel({
             </div>
           )}
 
-          {/* Center: main image — click to enlarge with magnifier */}
+          {/* Center: main image — sliding strip when multiple, single image otherwise; click to enlarge */}
           <div
             className={`flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y ${failedIndices.has(index) ? "cursor-default" : "cursor-zoom-in"}`}
             onTouchStart={handleTouchStart}
@@ -188,20 +190,56 @@ export default function VehicleImageCarousel({
             onKeyDown={(e) => e.key === "Enter" && !failedIndices.has(index) && setLightboxOpen(true)}
             aria-label="View enlarged image"
           >
-            <div className="aspect-[75/64] relative pointer-events-none overflow-hidden [contain:paint]">
-              {failedIndices.has(index) ? (
-                <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
+            <div className="aspect-[75/64] relative overflow-hidden [contain:paint]">
+              {hasMultiple ? (
+                <div
+                  className="absolute inset-0 flex transition-transform ease-out pointer-events-none"
+                  style={{
+                    width: `${count * 100}%`,
+                    transform: `translateX(-${(index / count) * 100}%)`,
+                    transitionDuration: `${SLIDE_DURATION_MS}ms`,
+                  }}
+                >
+                  {imageUrls.map((_, i) => (
+                    <div
+                      key={i}
+                      className="relative flex-shrink-0 h-full"
+                      style={{ width: `${100 / count}%` }}
+                    >
+                      {failedIndices.has(i) ? (
+                        <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
+                      ) : (
+                        <img
+                          src={toSameOriginImageUrl(imageUrls[i])}
+                          alt={i === index ? alt : ""}
+                          className="absolute inset-0 w-full h-full object-cover object-center select-none"
+                          draggable={false}
+                          loading="eager"
+                          fetchPriority={i === index ? "high" : undefined}
+                          decoding="async"
+                          onError={() => markFailed(i)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
               ) : (
-                <img
-                  src={toSameOriginImageUrl(imageUrls[index])}
-                  alt={alt}
-                  className="absolute inset-0 w-full h-full object-cover object-center select-none"
-                  draggable={false}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  onError={() => markFailed(index)}
-                />
+                <>
+                  {failedIndices.has(0) ? (
+                    <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
+                  ) : (
+                    <img
+                      src={toSameOriginImageUrl(imageUrls[0])}
+                      alt={alt}
+                      className="absolute inset-0 w-full h-full object-cover object-center select-none"
+                      draggable={false}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      onError={() => markFailed(0)}
+                    />
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -257,16 +295,16 @@ export default function VehicleImageCarousel({
       </div>
 
       {hasMultiple && (
-        <div className="flex justify-center gap-1.5 mt-3">
+        <div className="flex justify-center items-center gap-1.5 mt-3">
           {imageUrls.map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => setIndex(i)}
-              className={`w-2 h-2 rounded-full transition-[transform,colors] active:scale-110 ${
+              className={`rounded-full transition-all duration-200 ease-out active:scale-110 ${
                 i === index
-                  ? "bg-neutral-900 dark:bg-neutral-100 w-4"
-                  : "bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400 dark:hover:bg-neutral-500"
+                  ? "bg-neutral-900 dark:bg-neutral-100 w-5 h-2"
+                  : "w-2 h-2 bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400 dark:hover:bg-neutral-500"
               }`}
               aria-label={`Go to image ${i + 1}`}
             />
