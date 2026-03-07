@@ -63,7 +63,11 @@ export async function login(username: string, password: string): Promise<LoginRe
 export function authHeaders(): Record<string, string> {
   const token = getStoredToken();
   if (!token) return {};
-  return { Authorization: `Bearer ${token}` };
+  return {
+    Authorization: `Bearer ${token}`,
+    /** Proxy uses this when Authorization is stripped (e.g. by some runtimes). */
+    "X-Auth-Token": token,
+  };
 }
 
 /** Create a new admin user (requires existing admin to be logged in). */

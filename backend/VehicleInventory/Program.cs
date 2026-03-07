@@ -69,9 +69,11 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
     {
         policy.WithOrigins(
-                "http://localhost:5173", // Vite dev server
-                "http://localhost:3000", // React / Next.js dev server
-                "http://127.0.0.1:3000"
+                "http://localhost:5173",   // Vite dev server
+                "http://localhost:3000",   // Next.js dev server
+                "http://127.0.0.1:3000",
+                "https://localhost:3000",
+                "https://127.0.0.1:3000"
             )
               .AllowAnyHeader()
               .AllowAnyMethod();
@@ -146,9 +148,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-app.UseHttpsRedirection();
 app.UseCors("Frontend");
-//app.UseCors("DevCors");
+// HTTPS redirection disabled so the frontend can call http://localhost:5216 directly without
+// a 307 redirect (redirect responses don't include CORS headers, so the browser blocks them).
+// In production, put the API behind HTTPS at the reverse proxy / load balancer.
 
 
 #region Static Files for Vehicle Images
