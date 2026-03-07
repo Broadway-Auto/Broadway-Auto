@@ -84,7 +84,7 @@ export default function VehicleImageCarousel({
             {/* Spacers so center matches width of carousel when side panels are present */}
             <div className="hidden sm:block w-[18%] max-w-[140px] flex-shrink-0" aria-hidden />
             <div className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800">
-              <div className="aspect-[3/4] flex items-center justify-center text-neutral-400 dark:text-neutral-500">
+              <div className="aspect-[75/64] flex items-center justify-center text-neutral-400 dark:text-neutral-500">
                 No image
               </div>
             </div>
@@ -123,7 +123,7 @@ export default function VehicleImageCarousel({
               onKeyDown={(e) => e.key === "Enter" && goPrev()}
               aria-label="View previous image"
             >
-              <div className="aspect-[3/4] relative w-full overflow-hidden">
+              <div className="aspect-[14/32] relative w-full overflow-hidden">
                 {failedIndices.has(prevIndex) ? (
                   <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">No image</div>
                 ) : (
@@ -149,7 +149,7 @@ export default function VehicleImageCarousel({
             onKeyDown={(e) => e.key === "Enter" && !failedIndices.has(index) && setLightboxOpen(true)}
             aria-label="View enlarged image"
           >
-            <div className="aspect-[3/4] relative pointer-events-none overflow-hidden">
+            <div className="aspect-[75/64] relative pointer-events-none overflow-hidden">
               {failedIndices.has(index) ? (
                 <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
               ) : (
@@ -181,7 +181,7 @@ export default function VehicleImageCarousel({
               onKeyDown={(e) => e.key === "Enter" && goNext()}
               aria-label="View next image"
             >
-              <div className="aspect-[3/4] relative w-full overflow-hidden">
+              <div className="aspect-[14/32] relative w-full overflow-hidden">
                 {failedIndices.has(nextIndex) ? (
                   <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">No image</div>
                 ) : (
