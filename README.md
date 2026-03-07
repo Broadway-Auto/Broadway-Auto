@@ -15,7 +15,9 @@ dotnet restore
 dotnet run
 ```
 
-- API: **https://localhost:7216**
+Use **`dotnet run`** (not `dotnet run dev`). Plain `dotnet run` uses the default launch profile so the API runs correctly with CORS and the expected URLs.
+
+- API: **http://localhost:5216** (and https://localhost:7216)
 - Swagger UI: **https://localhost:7216/swagger**
 - The backend uses **MongoDB**; connection settings are in `appsettings.json`. The connection string is **not** stored in the repo (it’s empty there). You must provide it via **User Secrets** (recommended for local dev) or an **environment variable**.
 
@@ -64,15 +66,15 @@ npm run dev
 ```
 
 - App: **http://localhost:3000**
-- The frontend is configured to call the API at `https://localhost:7216/api/v1` (see `frontend/src/config/api.ts`). CORS on the backend allows `http://localhost:3000`.
+- Use **`npm run dev`** for the Next.js dev server (hot reload). The frontend calls the API at **http://localhost:5216** when `NEXT_PUBLIC_API_BASE_URL` is set in `frontend/.env.local` (see `.env.local.example`); otherwise it uses the same-origin proxy at `/api/v1`. CORS on the backend allows `http://localhost:3000`.
 
 ### Summary
 
 | What        | URL                        |
 |------------|----------------------------|
 | Frontend   | http://localhost:3000      |
-| API        | https://localhost:7216     |
-| Swagger    | https://localhost:7216/swagger |
+| API        | http://localhost:5216      |
+| Swagger    | http://localhost:5216/swagger (or https://localhost:7216/swagger) |
 
 Start the backend first, then the frontend. Open http://localhost:3000 to use the site.
 
