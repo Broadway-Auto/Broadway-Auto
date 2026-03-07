@@ -128,6 +128,7 @@ export default function VehicleEditPage() {
         initialData={vehicleToInitialData(vehicle)}
         onSessionExpired={() => router.replace(`/admin/login?redirect=/vehicle/${id}/edit`)}
         onDirtyChange={setDirty}
+        showFloatingSubmit
       />
     </main>
   );

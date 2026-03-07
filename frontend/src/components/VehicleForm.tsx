@@ -1139,17 +1139,23 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
         {submitting ? (vehicleId ? "Saving…" : "Creating…") : (vehicleId ? "Save changes" : "Create vehicle")}
       </button>
 
-      {showFloatingSubmit && !vehicleId && (
+      {showFloatingSubmit && (
         <button
           type="submit"
           disabled={submitting}
           className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-neutral-900 dark:bg-neutral-100 px-5 py-3 text-sm font-medium text-white dark:text-neutral-900 shadow-lg hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900"
-          aria-label="Create vehicle"
+          aria-label={vehicleId ? "Save changes" : "Create vehicle"}
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          {submitting ? "Creating…" : "Create Vehicle"}
+          {vehicleId ? (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          )}
+          {submitting ? (vehicleId ? "Saving…" : "Creating…") : (vehicleId ? "Save changes" : "Create Vehicle")}
         </button>
       )}
     </form>
