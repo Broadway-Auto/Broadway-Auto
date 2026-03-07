@@ -5,7 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { AuthProvider } from "../components/AuthProvider";
-import { NavLinks } from "../components/NavLinks";
+import { NavLinksLeft, NavLinksRight } from "../components/NavLinks";
 import Image from "next/image";
 
 const geistSans = Geist({
@@ -46,19 +46,22 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-neutral-900/80 sticky top-0 z-10">
-              <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-6">
-                <Link href="/" className="flex items-center gap-2 font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
-                  <Image
-                    src="/broadway-auto-logo-optimized.svg"
-                    alt=""
-                    width={57}
-                    height={32}
-                    className="h-8 w-auto flex-shrink-0 object-contain"
-                    unoptimized
-                  />
-                  Broadway Auto
-                </Link>
-                <NavLinks />
+              <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+                <div className="flex items-center gap-6">
+                  <Link href="/" className="flex items-center gap-2 font-semibold text-lg text-neutral-900 dark:text-neutral-100 tracking-tight">
+                    <Image
+                      src="/broadway-auto-logo-optimized.svg"
+                      alt=""
+                      width={57}
+                      height={32}
+                      className="h-16 w-auto flex-shrink-0 object-contain"
+                      unoptimized
+                    />
+                    {/* Broadway Auto */}
+                  </Link>
+                  <NavLinksLeft />
+                </div>
+                <NavLinksRight />
               </nav>
             </header>
             <main className="flex-1">

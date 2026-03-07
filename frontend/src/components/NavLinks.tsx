@@ -4,37 +4,52 @@ import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function NavLinks() {
+const linkClass = "hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors";
+
+/** Left nav: Home, Inventory, Add Vehicle (when admin). Renders adjacent to the logo. */
+export function NavLinksLeft() {
+  const { isAdmin, isLoading } = useAuth();
+
+  return (
+    <div className="flex items-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
+      <Link href="/" className={linkClass}>
+        Home
+      </Link>
+      <Link href="/inventory" className={linkClass}>
+        Inventory
+      </Link>
+      {!isLoading && isAdmin && (
+        <Link href="/create" className={linkClass}>
+          Add Vehicle
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Right nav: Admin, Log out, theme toggle. */
+export function NavLinksRight() {
   const { isAdmin, isLoading, logout } = useAuth();
 
   return (
     <div className="flex items-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
-      <Link href="/" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
-        Home
-      </Link>
-      <Link href="/inventory" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
-        Inventory
-      </Link>
       {!isLoading && (
         <>
           {isAdmin ? (
             <>
-              <Link href="/create" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
-                Add Vehicle
-              </Link>
-              <Link href="/admin" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
+              <Link href="/admin" className={linkClass}>
                 Admin
               </Link>
               <button
                 type="button"
                 onClick={logout}
-                className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                className={linkClass}
               >
                 Log out
               </button>
             </>
           ) : (
-            <Link href="/admin/login" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
+            <Link href="/admin/login" className={linkClass}>
               Admin
             </Link>
           )}
