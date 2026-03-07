@@ -5,9 +5,10 @@ import { VehicleDto } from "../models/Vehicle";
 import { getVehicles } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
+import { useAuth } from "./AuthProvider";
 
 type VehicleListProps = {
-  /** When false, hides the "Add Vehicle" link (e.g. when used on the create page). Default true. */
+  /** When false, hides the "Add Vehicle" link (e.g. when used on the create page). When true, the link is only shown when an admin is logged in. Default true. */
   showAddLink?: boolean;
   /** Optional title. Default is "Vehicle Inventory". */
   title?: string;
@@ -34,6 +35,7 @@ function getStoredShowImages(): boolean {
 }
 
 export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory" }: VehicleListProps) {
+  const { isAdmin } = useAuth();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [showImages, setShowImages] = useState(true);
@@ -87,7 +89,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               </>
             )}
           </button>
-          {showAddLink && (
+          {showAddLink && isAdmin && (
             <Link
               href="/create"
               className="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
