@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { VehicleDto } from "../models/Vehicle";
-import { getVehicles } from "../lib/vehicleApi";
+import { getVehicles, prefetchVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
@@ -116,6 +116,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <li key={v.id} className="min-h-0 flex">
               <Link
                 href={`/vehicle/${v.id}`}
+                onMouseEnter={() => prefetchVehicle(v.id)}
                 className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
               >
                 {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}

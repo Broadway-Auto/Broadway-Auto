@@ -30,10 +30,48 @@ export async function getVehicles(): Promise<VehicleDto[]> {
   }
 }
 
+const VEHICLE_CACHE_MAX = 30;
+const vehicleCache = new Map<string, { data: VehicleDto; at: number }>();
+const inFlight = new Map<string, Promise<VehicleDto>>();
+
+function pruneVehicleCache(): void {
+  if (vehicleCache.size <= VEHICLE_CACHE_MAX) return;
+  const entries = [...vehicleCache.entries()].sort((a, b) => a[1].at - b[1].at);
+  const toDelete = entries.length - VEHICLE_CACHE_MAX;
+  for (let i = 0; i < toDelete; i++) vehicleCache.delete(entries[i][0]);
+}
+
+/** Invalidate cached vehicle (call after update/delete so next view is fresh). */
+export function invalidateVehicleCache(id: string): void {
+  vehicleCache.delete(id);
+}
+
 export async function getVehicle(id: string): Promise<VehicleDto> {
-  const response = await fetch(`${API_BASE}/vehicles/${id}`);
-  if (!response.ok) throw new Error("Failed to fetch vehicle");
-  return response.json();
+  const cached = vehicleCache.get(id);
+  if (cached) return cached.data;
+
+  let promise = inFlight.get(id);
+  if (promise) return promise;
+
+  promise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/vehicles/${id}`);
+      if (!response.ok) throw new Error("Failed to fetch vehicle");
+      const data = (await response.json()) as VehicleDto;
+      vehicleCache.set(id, { data, at: Date.now() });
+      pruneVehicleCache();
+      return data;
+    } finally {
+      inFlight.delete(id);
+    }
+  })();
+  inFlight.set(id, promise);
+  return promise;
+}
+
+/** Prefetch vehicle into cache so the detail page loads instantly on click. */
+export function prefetchVehicle(id: string): void {
+  getVehicle(id).catch(() => {});
 }
 
 /** Upload a single image file; returns the URL for use in Vehicle.ImageUrls. */
@@ -136,6 +174,7 @@ export async function updateVehicle(id: string, request: CreateVehicleRequest): 
     const text = await response.text();
     throw new Error(text || "Failed to update vehicle");
   }
+  invalidateVehicleCache(id);
   return response.json();
 }
 
@@ -153,4 +192,5 @@ export async function deleteVehicle(id: string): Promise<void> {
     const text = await response.text();
     throw new Error(text || "Failed to delete vehicle");
   }
+  invalidateVehicleCache(id);
 }
