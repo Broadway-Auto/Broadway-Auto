@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { VehicleDto } from "../models/Vehicle";
 import { getVehicles, prefetchVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
@@ -112,6 +112,20 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<VehicleFilters>(emptyFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [toolbarHover, setToolbarHover] = useState(false);
+  const [toolbarPinned, setToolbarPinned] = useState(false);
+  const [toolbarTop, setToolbarTop] = useState<number | null>(null);
+  const inventoryGridRef = useRef<HTMLUListElement>(null);
+  const toolbarExpanded = toolbarHover || toolbarPinned;
+
+  const TOOLBAR_TOP_MIN_PX = 4.5 * 16 + 8; // header + gap (8px matches left-2)
+
+  const updateToolbarPosition = useCallback(() => {
+    const grid = inventoryGridRef.current;
+    if (!grid) return;
+    const rect = grid.getBoundingClientRect();
+    setToolbarTop(Math.max(TOOLBAR_TOP_MIN_PX, rect.top));
+  }, []);
 
   useEffect(() => {
     setShowImages(getStoredShowImages());
@@ -142,6 +156,25 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   }, [vehicles]);
 
   const filteredVehicles = useMemo(() => filterVehicles(vehicles, filters), [vehicles, filters]);
+
+  useLayoutEffect(() => {
+    if (filteredVehicles.length === 0) {
+      setToolbarTop(null);
+      return;
+    }
+    updateToolbarPosition();
+    const ro = new ResizeObserver(updateToolbarPosition);
+    const el = inventoryGridRef.current;
+    if (el) ro.observe(el);
+    window.addEventListener("scroll", updateToolbarPosition, { passive: true });
+    window.addEventListener("resize", updateToolbarPosition);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", updateToolbarPosition);
+      window.removeEventListener("resize", updateToolbarPosition);
+    };
+  }, [filteredVehicles.length, updateToolbarPosition]);
+
   const hasActiveFilters = useMemo(
     () =>
       filters.make !== "" ||
@@ -185,242 +218,331 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <h2 className="font-semibold text-neutral-900 dark:text-neutral-100 text-[length:var(--text-page-title)]">{title}</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((o) => !o)}
-            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-              hasActiveFilters
-                ? "border-neutral-400 dark:border-neutral-500 bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
-                : "border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
-            }`}
-            aria-expanded={filtersOpen}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-            </svg>
-            Filters
-            {hasActiveFilters && (
-              <span className="rounded-full bg-neutral-300 dark:bg-neutral-600 px-1.5 py-0.5 text-xs">
-                on
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleImages}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
-            aria-pressed={showImages}
-            aria-label={showImages ? "Hide images (list only)" : "Show images"}
-          >
-            {showImages ? (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14" />
-                </svg>
-                Images on
-              </>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                </svg>
-                List only
-              </>
-            )}
-          </button>
-          {showAddLink && isAdmin && (
-            <Link
-              href="/create"
-              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
-            >
-              Add Vehicle
-            </Link>
-          )}
-        </div>
-      </div>
-
+    <div className="relative">
+      {/* Backdrop: click to close aside */}
       {!error && vehicles.length > 0 && filtersOpen && (
-        <div className="mb-6 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-4 shadow-sm">
-          <div className="flex flex-wrap items-end gap-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Make</label>
-              <select
-                value={filters.make}
-                onChange={(e) => {
-                  updateFilter("make", e.target.value);
-                  updateFilter("model", "");
-                }}
-                className="w-full min-w-[100px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
-              >
-                <option value="">Any</option>
-                {unique.makes.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Model</label>
-              <select
-                value={filters.model}
-                onChange={(e) => updateFilter("model", e.target.value)}
-                className="w-full min-w-[100px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
-              >
-                <option value="">Any</option>
-                {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Year</label>
-              <div className="flex gap-1">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={filters.yearMin}
-                  onChange={(e) => updateFilter("yearMin", e.target.value)}
-                  className="w-20 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-                <span className="self-center text-neutral-400">–</span>
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={filters.yearMax}
-                  onChange={(e) => updateFilter("yearMax", e.target.value)}
-                  className="w-20 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Price ($)</label>
-              <div className="flex gap-1">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={filters.priceMin}
-                  onChange={(e) => updateFilter("priceMin", e.target.value)}
-                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-                <span className="self-center text-neutral-400">–</span>
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={filters.priceMax}
-                  onChange={(e) => updateFilter("priceMax", e.target.value)}
-                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Mileage</label>
-              <div className="flex gap-1">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={filters.mileageMin}
-                  onChange={(e) => updateFilter("mileageMin", e.target.value)}
-                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-                <span className="self-center text-neutral-400">–</span>
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={filters.mileageMax}
-                  onChange={(e) => updateFilter("mileageMax", e.target.value)}
-                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Transmission</label>
-              <div className="flex flex-wrap gap-2">
-                {unique.transmissions.map((t) => (
-                  <label key={t} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filters.transmission.includes(t)}
-                      onChange={() => toggleArrayFilter("transmission", t)}
-                      className="rounded border-neutral-400"
-                    />
-                    {t}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Fuel type</label>
-              <div className="flex flex-wrap gap-2">
-                {unique.fuelTypes.map((ft) => (
-                  <label key={ft} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filters.fuelType.includes(ft)}
-                      onChange={() => toggleArrayFilter("fuelType", ft)}
-                      className="rounded border-neutral-400"
-                    />
-                    {ft}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Drive</label>
-              <div className="flex flex-wrap gap-2">
-                {unique.drives.map((d) => (
-                  <label key={d} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filters.drive.includes(d)}
-                      onChange={() => toggleArrayFilter("drive", d)}
-                      className="rounded border-neutral-400"
-                    />
-                    {d}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Doors</label>
-              <select
-                value={filters.doors}
-                onChange={(e) => updateFilter("doors", e.target.value)}
-                className="min-w-[70px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-              >
-                <option value="">Any</option>
-                {unique.doors.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Seats</label>
-              <select
-                value={filters.seats}
-                onChange={(e) => updateFilter("seats", e.target.value)}
-                className="min-w-[70px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
-              >
-                <option value="">Any</option>
-                {unique.seats.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            {hasActiveFilters && (
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(false)}
+          className="fixed inset-0 z-30 bg-black/20 dark:bg-black/40 backdrop-blur-[1px]"
+          aria-label="Close filters"
+        />
+      )}
+
+      {/* Left aside: expands from left to right, scrollable filter form */}
+      {!error && vehicles.length > 0 && (
+        <aside
+          className="fixed left-0 top-0 bottom-0 z-40 overflow-hidden transition-[width] duration-300 ease-out"
+          style={{ width: filtersOpen ? 320 : 0 }}
+          aria-hidden={!filtersOpen}
+        >
+          <div className="h-full w-[320px] border-r border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl flex flex-col">
+            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-neutral-200 dark:border-neutral-700">
+              <span className="font-medium text-neutral-900 dark:text-neutral-100">Filters</span>
               <button
                 type="button"
-                onClick={clearFilters}
-                className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+                onClick={() => setFiltersOpen(false)}
+                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                aria-label="Close filters"
               >
-                Clear filters
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
+            </div>
+            <div className="flex-1 overflow-y-auto min-h-0">
+              <div className="p-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Make</label>
+                    <select
+                      value={filters.make}
+                      onChange={(e) => {
+                        updateFilter("make", e.target.value);
+                        updateFilter("model", "");
+                      }}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="">Any</option>
+                      {unique.makes.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Model</label>
+                    <select
+                      value={filters.model}
+                      onChange={(e) => updateFilter("model", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="">Any</option>
+                      {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Year</label>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.yearMin}
+                      onChange={(e) => updateFilter("yearMin", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                    <span className="text-neutral-400 shrink-0">–</span>
+                    <input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.yearMax}
+                      onChange={(e) => updateFilter("yearMax", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Price ($)</label>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.priceMin}
+                      onChange={(e) => updateFilter("priceMin", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                    <span className="text-neutral-400 shrink-0">–</span>
+                    <input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.priceMax}
+                      onChange={(e) => updateFilter("priceMax", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Mileage</label>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.mileageMin}
+                      onChange={(e) => updateFilter("mileageMin", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                    <span className="text-neutral-400 shrink-0">–</span>
+                    <input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.mileageMax}
+                      onChange={(e) => updateFilter("mileageMax", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Transmission</label>
+                  <div className="flex flex-wrap gap-3">
+                    {unique.transmissions.map((t) => (
+                      <label key={t} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={filters.transmission.includes(t)}
+                          onChange={() => toggleArrayFilter("transmission", t)}
+                          className="rounded border-neutral-400"
+                        />
+                        {t}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Fuel type</label>
+                  <div className="flex flex-wrap gap-3">
+                    {unique.fuelTypes.map((ft) => (
+                      <label key={ft} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={filters.fuelType.includes(ft)}
+                          onChange={() => toggleArrayFilter("fuelType", ft)}
+                          className="rounded border-neutral-400"
+                        />
+                        {ft}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Drive</label>
+                  <div className="flex flex-wrap gap-3">
+                    {unique.drives.map((d) => (
+                      <label key={d} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={filters.drive.includes(d)}
+                          onChange={() => toggleArrayFilter("drive", d)}
+                          className="rounded border-neutral-400"
+                        />
+                        {d}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Doors</label>
+                    <select
+                      value={filters.doors}
+                      onChange={(e) => updateFilter("doors", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    >
+                      <option value="">Any</option>
+                      {unique.doors.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Seats</label>
+                    <select
+                      value={filters.seats}
+                      onChange={(e) => updateFilter("seats", e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                    >
+                      <option value="">Any</option>
+                      {unique.seats.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Free-floating toolbar: fixed to viewport left, below header */}
+      {!error && vehicles.length > 0 && (
+        <div
+          className="fixed left-2 sm:left-3 z-50"
+          style={{ top: toolbarTop != null ? toolbarTop : TOOLBAR_TOP_MIN_PX }}
+          role="presentation"
+        >
+          <div
+            className={`flex flex-col rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg overflow-hidden transition-[width] duration-200 ease-out ${
+              toolbarExpanded ? "w-auto" : "w-12"
+            }`}
+            onMouseEnter={() => setToolbarHover(true)}
+            onMouseLeave={() => setToolbarHover(false)}
+            role="toolbar"
+          >
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((o) => !o)}
+              className={`inline-flex items-center gap-2 rounded-t-xl py-3 text-sm font-medium transition-colors whitespace-nowrap ${
+                toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
+              } ${
+                filtersOpen
+                  ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
+                  : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              }`}
+              aria-expanded={filtersOpen}
+              aria-label="Filters"
+            >
+              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>
+                Filters
+                {hasActiveFilters && (
+                  <span className="rounded-full bg-neutral-300 dark:bg-neutral-600 px-1.5 py-0.5 text-xs font-normal ml-1">
+                    on
+                  </span>
+                )}
+              </span>
+            </button>
+            <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+            <button
+              type="button"
+              onClick={handleToggleImages}
+              className={`inline-flex items-center gap-2 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap ${
+                toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
+              }`}
+              aria-pressed={showImages}
+              aria-label={showImages ? "Hide images (list only)" : "Show images"}
+            >
+              {showImages ? (
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14" />
+                </svg>
+              ) : (
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                </svg>
+              )}
+              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>
+                {showImages ? "Images on" : "List only"}
+              </span>
+            </button>
+            {showAddLink && isAdmin && (
+              <>
+                <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+                <Link
+                  href="/create"
+                  className={`inline-flex items-center gap-2 py-3 text-sm font-medium text-white dark:text-neutral-900 bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors whitespace-nowrap ${
+                    toolbarExpanded ? "justify-start px-4 rounded-b-xl" : "justify-center px-3 rounded-b-xl"
+                  }`}
+                  aria-label="Add Vehicle"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Add Vehicle</span>
+                </Link>
+              </>
             )}
+            <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+            <button
+              type="button"
+              onClick={() => setToolbarPinned((p) => !p)}
+              className={`inline-flex items-center py-2 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors ${
+                toolbarExpanded ? "justify-end px-3" : "justify-center px-3"
+              }`}
+              aria-label={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
+            >
+              <svg
+                className="w-4 h-4 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+                style={{ transform: toolbarExpanded ? "rotate(180deg)" : "none" }}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
           </div>
         </div>
       )}
+
+      {/* Page title and main content: left padding when toolbar is visible so title aligns with first item */}
+      <div className={!error && vehicles.length > 0 ? "pl-20" : ""}>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <h2 className="font-semibold text-neutral-900 dark:text-neutral-100 text-[length:var(--text-page-title)]">{title}</h2>
+        </div>
 
       {error && (
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3 text-sm">
@@ -447,7 +569,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               <>{filteredVehicles.length} vehicle{filteredVehicles.length !== 1 ? "s" : ""}</>
             )}
           </p>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--section-gap)]">
+          <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--section-gap)]">
           {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
               <Link
@@ -499,6 +621,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           </ul>
         </>
       )}
+      </div>
     </div>
   );
 }
