@@ -137,6 +137,16 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && filtersOpen) {
+        setFiltersOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [filtersOpen]);
+
   const unique = useMemo(() => {
     const makes = [...new Set(vehicles.map((v) => v.make).filter(Boolean))].sort();
     const modelsByMake = new Map<string, string[]>();
@@ -435,7 +445,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       )}
 
       {/* Free-floating toolbar: fixed to viewport left, below header */}
-      {!error && vehicles.length > 0 && (
+      {!error && vehicles.length > 0 && !filtersOpen && (
         <div
           className="fixed left-2 sm:left-3 z-50"
           style={{ top: toolbarTop != null ? toolbarTop : TOOLBAR_TOP_MIN_PX }}
@@ -460,19 +470,18 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
               }`}
               aria-expanded={filtersOpen}
-              aria-label="Filters"
+              aria-label={hasActiveFilters ? "Filters (active)" : "Filters"}
             >
-              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-              </svg>
-              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>
-                Filters
-                {hasActiveFilters && (
-                  <span className="rounded-full bg-neutral-300 dark:bg-neutral-600 px-1.5 py-0.5 text-xs font-normal ml-1">
-                    on
-                  </span>
-                )}
-              </span>
+              {hasActiveFilters ? (
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path fillRule="evenodd" d="M3.792 2.938A49.069 49.069 0 0112 2.25c2.797 0 5.54.236 8.208.688a.75.75 0 01.02 1.451l-3.872 3.877a.75.75 0 01-.02.02L8.28 13.47l-3.96 4.177a.75.75 0 01-1.1.038L2.372 9.61a.75.75 0 01.42-1.352z" clipRule="evenodd" />
+                </svg>
+              ) : (
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                </svg>
+              )}
+              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Filters</span>
             </button>
             <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
             <button
@@ -486,16 +495,15 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             >
               {showImages ? (
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                 </svg>
               ) : (
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.997 0 9.6.722 13.5 2.252-1.968 1.928-3.96 3.09-6.191 4.241M6.228 6.228 3 3m3.228 3.228 3.228 3.228m3.228 3.228 3.228 3.228M3 3l3.228 3.228m12.772 0L21 21M3 21 21 3" />
                 </svg>
               )}
-              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>
-                {showImages ? "Images on" : "List only"}
-              </span>
+              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Images</span>
             </button>
             {showAddLink && isAdmin && (
               <>
@@ -569,7 +577,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               <>{filteredVehicles.length} vehicle{filteredVehicles.length !== 1 ? "s" : ""}</>
             )}
           </p>
-          <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--section-gap)]">
+          <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
               <Link
