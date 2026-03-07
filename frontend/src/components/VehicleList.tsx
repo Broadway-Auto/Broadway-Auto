@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VehicleDto } from "../models/Vehicle";
 import { getVehicles, prefetchVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
@@ -15,6 +15,76 @@ type VehicleListProps = {
 };
 
 const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
+
+export type VehicleFilters = {
+  make: string;
+  model: string;
+  yearMin: string;
+  yearMax: string;
+  priceMin: string;
+  priceMax: string;
+  mileageMin: string;
+  mileageMax: string;
+  transmission: string[];
+  fuelType: string[];
+  drive: string[];
+  doors: string;
+  seats: string;
+};
+
+const emptyFilters: VehicleFilters = {
+  make: "",
+  model: "",
+  yearMin: "",
+  yearMax: "",
+  priceMin: "",
+  priceMax: "",
+  mileageMin: "",
+  mileageMax: "",
+  transmission: [],
+  fuelType: [],
+  drive: [],
+  doors: "",
+  seats: "",
+};
+
+function filterVehicles(vehicles: VehicleDto[], f: VehicleFilters): VehicleDto[] {
+  return vehicles.filter((v) => {
+    if (f.make && v.make !== f.make) return false;
+    if (f.model && v.model !== f.model) return false;
+    const year = v.year;
+    if (f.yearMin) {
+      const min = parseInt(f.yearMin, 10);
+      if (!Number.isNaN(min) && year < min) return false;
+    }
+    if (f.yearMax) {
+      const max = parseInt(f.yearMax, 10);
+      if (!Number.isNaN(max) && year > max) return false;
+    }
+    if (f.priceMin) {
+      const min = parseInt(f.priceMin, 10);
+      if (!Number.isNaN(min) && v.price < min) return false;
+    }
+    if (f.priceMax) {
+      const max = parseInt(f.priceMax, 10);
+      if (!Number.isNaN(max) && v.price > max) return false;
+    }
+    if (f.mileageMin) {
+      const min = parseInt(f.mileageMin, 10);
+      if (!Number.isNaN(min) && v.mileage < min) return false;
+    }
+    if (f.mileageMax) {
+      const max = parseInt(f.mileageMax, 10);
+      if (!Number.isNaN(max) && v.mileage > max) return false;
+    }
+    if (f.transmission.length > 0 && !f.transmission.includes(v.transmission)) return false;
+    if (f.fuelType.length > 0 && !f.fuelType.includes(v.fuelType)) return false;
+    if (f.drive.length > 0 && !f.drive.includes(v.drive)) return false;
+    if (f.doors && String(v.doors) !== f.doors) return false;
+    if (f.seats && String(v.seats) !== f.seats) return false;
+    return true;
+  });
+}
 
 function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -40,6 +110,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [error, setError] = useState<string | null>(null);
   const [showImages, setShowImages] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
+  const [filters, setFilters] = useState<VehicleFilters>(emptyFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     setShowImages(getStoredShowImages());
@@ -50,6 +122,57 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       .then(setVehicles)
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
   }, []);
+
+  const unique = useMemo(() => {
+    const makes = [...new Set(vehicles.map((v) => v.make).filter(Boolean))].sort();
+    const modelsByMake = new Map<string, string[]>();
+    vehicles.forEach((v) => {
+      if (!v.make || !v.model) return;
+      if (!modelsByMake.has(v.make)) modelsByMake.set(v.make, []);
+      const arr = modelsByMake.get(v.make)!;
+      if (!arr.includes(v.model)) arr.push(v.model);
+    });
+    modelsByMake.forEach((arr) => arr.sort());
+    const transmissions = [...new Set(vehicles.map((v) => v.transmission).filter(Boolean))].sort();
+    const fuelTypes = [...new Set(vehicles.map((v) => v.fuelType).filter(Boolean))].sort();
+    const drives = [...new Set(vehicles.map((v) => v.drive).filter(Boolean))].sort();
+    const doors = [...new Set(vehicles.map((v) => v.doors).filter((n) => n != null && n > 0))].sort((a, b) => a - b).map(String);
+    const seats = [...new Set(vehicles.map((v) => v.seats).filter((n) => n != null && n > 0))].sort((a, b) => a - b).map(String);
+    return { makes, modelsByMake, transmissions, fuelTypes, drives, doors, seats };
+  }, [vehicles]);
+
+  const filteredVehicles = useMemo(() => filterVehicles(vehicles, filters), [vehicles, filters]);
+  const hasActiveFilters = useMemo(
+    () =>
+      filters.make !== "" ||
+      filters.model !== "" ||
+      filters.yearMin !== "" ||
+      filters.yearMax !== "" ||
+      filters.priceMin !== "" ||
+      filters.priceMax !== "" ||
+      filters.mileageMin !== "" ||
+      filters.mileageMax !== "" ||
+      filters.transmission.length > 0 ||
+      filters.fuelType.length > 0 ||
+      filters.drive.length > 0 ||
+      filters.doors !== "" ||
+      filters.seats !== "",
+    [filters]
+  );
+
+  const updateFilter = <K extends keyof VehicleFilters>(key: K, value: VehicleFilters[K]) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const toggleArrayFilter = (key: "transmission" | "fuelType" | "drive", value: string) => {
+    setFilters((prev) => {
+      const arr = prev[key];
+      const next = arr.includes(value) ? arr.filter((x) => x !== value) : [...arr, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const clearFilters = () => setFilters(emptyFilters);
 
   const handleToggleImages = () => {
     const next = !showImages;
@@ -63,9 +186,29 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <h2 className="font-semibold text-neutral-900 dark:text-neutral-100 text-[length:var(--text-page-title)]">{title}</h2>
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              hasActiveFilters
+                ? "border-neutral-400 dark:border-neutral-500 bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
+                : "border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+            }`}
+            aria-expanded={filtersOpen}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            Filters
+            {hasActiveFilters && (
+              <span className="rounded-full bg-neutral-300 dark:bg-neutral-600 px-1.5 py-0.5 text-xs">
+                on
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={handleToggleImages}
@@ -100,6 +243,185 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         </div>
       </div>
 
+      {!error && vehicles.length > 0 && filtersOpen && (
+        <div className="mb-6 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-4 shadow-sm">
+          <div className="flex flex-wrap items-end gap-4">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Make</label>
+              <select
+                value={filters.make}
+                onChange={(e) => {
+                  updateFilter("make", e.target.value);
+                  updateFilter("model", "");
+                }}
+                className="w-full min-w-[100px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+              >
+                <option value="">Any</option>
+                {unique.makes.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Model</label>
+              <select
+                value={filters.model}
+                onChange={(e) => updateFilter("model", e.target.value)}
+                className="w-full min-w-[100px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+              >
+                <option value="">Any</option>
+                {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Year</label>
+              <div className="flex gap-1">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={filters.yearMin}
+                  onChange={(e) => updateFilter("yearMin", e.target.value)}
+                  className="w-20 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+                <span className="self-center text-neutral-400">–</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={filters.yearMax}
+                  onChange={(e) => updateFilter("yearMax", e.target.value)}
+                  className="w-20 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Price ($)</label>
+              <div className="flex gap-1">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={filters.priceMin}
+                  onChange={(e) => updateFilter("priceMin", e.target.value)}
+                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+                <span className="self-center text-neutral-400">–</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={filters.priceMax}
+                  onChange={(e) => updateFilter("priceMax", e.target.value)}
+                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Mileage</label>
+              <div className="flex gap-1">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={filters.mileageMin}
+                  onChange={(e) => updateFilter("mileageMin", e.target.value)}
+                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+                <span className="self-center text-neutral-400">–</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={filters.mileageMax}
+                  onChange={(e) => updateFilter("mileageMax", e.target.value)}
+                  className="w-24 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Transmission</label>
+              <div className="flex flex-wrap gap-2">
+                {unique.transmissions.map((t) => (
+                  <label key={t} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.transmission.includes(t)}
+                      onChange={() => toggleArrayFilter("transmission", t)}
+                      className="rounded border-neutral-400"
+                    />
+                    {t}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Fuel type</label>
+              <div className="flex flex-wrap gap-2">
+                {unique.fuelTypes.map((ft) => (
+                  <label key={ft} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.fuelType.includes(ft)}
+                      onChange={() => toggleArrayFilter("fuelType", ft)}
+                      className="rounded border-neutral-400"
+                    />
+                    {ft}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Drive</label>
+              <div className="flex flex-wrap gap-2">
+                {unique.drives.map((d) => (
+                  <label key={d} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.drive.includes(d)}
+                      onChange={() => toggleArrayFilter("drive", d)}
+                      className="rounded border-neutral-400"
+                    />
+                    {d}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Doors</label>
+              <select
+                value={filters.doors}
+                onChange={(e) => updateFilter("doors", e.target.value)}
+                className="min-w-[70px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+              >
+                <option value="">Any</option>
+                {unique.doors.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Seats</label>
+              <select
+                value={filters.seats}
+                onChange={(e) => updateFilter("seats", e.target.value)}
+                className="min-w-[70px] rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+              >
+                <option value="">Any</option>
+                {unique.seats.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-1.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3 text-sm">
           {error} — make sure the backend is running (e.g. <code className="rounded bg-red-100 dark:bg-red-900/50 px-1">dotnet run</code> in backend/VehicleInventory).
@@ -110,9 +432,23 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         <p className="text-neutral-500 dark:text-neutral-400">No vehicles in inventory yet.</p>
       )}
 
-      {!error && vehicles.length > 0 && (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {vehicles.map((v) => (
+      {!error && vehicles.length > 0 && filteredVehicles.length === 0 && (
+        <p className="text-neutral-500 dark:text-neutral-400">
+          No vehicles match your filters. <button type="button" onClick={clearFilters} className="underline hover:no-underline">Clear filters</button>
+        </p>
+      )}
+
+      {!error && filteredVehicles.length > 0 && (
+        <>
+          <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
+            {hasActiveFilters ? (
+              <>Showing {filteredVehicles.length} of {vehicles.length} vehicles</>
+            ) : (
+              <>{filteredVehicles.length} vehicle{filteredVehicles.length !== 1 ? "s" : ""}</>
+            )}
+          </p>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--section-gap)]">
+          {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
               <Link
                 href={`/vehicle/${v.id}`}
@@ -160,7 +496,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               </Link>
             </li>
           ))}
-        </ul>
+          </ul>
+        </>
       )}
     </div>
   );
