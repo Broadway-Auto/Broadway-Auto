@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import ImageLightbox from "./ImageLightbox";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 
 const SWIPE_THRESHOLD_PX = 50;
+/** Preload this many images on each side of current index so nav/dots feel instant */
+const PRELOAD_RADIUS = 10;
+/** After idle, preload remaining images so any dot click is instant */
+const IDLE_PRELOAD_DELAY_MS = 300;
 
 type VehicleImageCarouselProps = {
   imageUrls: string[];
@@ -76,6 +80,39 @@ export default function VehicleImageCarousel({
   const prevIndex = (index - 1 + count) % count;
   const nextIndex = (index + 1) % count;
 
+  // Preload adjacent and nearby images so next/prev and dot navigation feel instant
+  useEffect(() => {
+    if (!count) return;
+    const indicesToPreload = new Set<number>();
+    for (let d = -PRELOAD_RADIUS; d <= PRELOAD_RADIUS; d++) {
+      indicesToPreload.add((index + d + count) % count);
+    }
+    indicesToPreload.forEach((i) => {
+      const url = toSameOriginImageUrl(imageUrls[i]);
+      if (!url || failedIndices.has(i)) return;
+      const img = new Image();
+      img.src = url;
+    });
+
+    // When browser is idle, preload the rest so any dot click is instant
+    const preloadRest = () => {
+      for (let i = 0; i < count; i++) {
+        if (indicesToPreload.has(i)) continue;
+        const url = toSameOriginImageUrl(imageUrls[i]);
+        if (!url || failedIndices.has(i)) continue;
+        const img = new Image();
+        img.src = url;
+      }
+    };
+    const id =
+      typeof requestIdleCallback !== "undefined"
+        ? requestIdleCallback(preloadRest, { timeout: IDLE_PRELOAD_DELAY_MS + 1000 })
+        : window.setTimeout(preloadRest, IDLE_PRELOAD_DELAY_MS);
+    const cancel =
+      typeof cancelIdleCallback !== "undefined" ? cancelIdleCallback : clearTimeout;
+    return () => cancel(id);
+  }, [index, count, imageUrls, failedIndices]);
+
   if (!imageUrls.length) {
     return (
       <div className="w-full">
@@ -103,7 +140,7 @@ export default function VehicleImageCarousel({
           <button
             type="button"
             onClick={goPrev}
-            className="absolute left-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 transition-colors -translate-x-2 md:left-2 md:translate-x-0"
+            className="absolute left-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 active:scale-95 transition-[transform,colors] -translate-x-2 md:left-2 md:translate-x-0"
             aria-label="Previous image"
           >
             <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -116,7 +153,7 @@ export default function VehicleImageCarousel({
           {/* Left: full previous image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
               onClick={goPrev}
               role="button"
               tabIndex={0}
@@ -131,6 +168,8 @@ export default function VehicleImageCarousel({
                     src={toSameOriginImageUrl(imageUrls[prevIndex])}
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover object-center"
+                    loading="eager"
+                    decoding="async"
                     onError={() => markFailed(prevIndex)}
                   />
                 )}
@@ -149,7 +188,7 @@ export default function VehicleImageCarousel({
             onKeyDown={(e) => e.key === "Enter" && !failedIndices.has(index) && setLightboxOpen(true)}
             aria-label="View enlarged image"
           >
-            <div className="aspect-[75/64] relative pointer-events-none overflow-hidden">
+            <div className="aspect-[75/64] relative pointer-events-none overflow-hidden [contain:paint]">
               {failedIndices.has(index) ? (
                 <div className="absolute inset-0 flex items-center justify-center text-neutral-400 dark:text-neutral-500">No image</div>
               ) : (
@@ -158,6 +197,9 @@ export default function VehicleImageCarousel({
                   alt={alt}
                   className="absolute inset-0 w-full h-full object-cover object-center select-none"
                   draggable={false}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   onError={() => markFailed(index)}
                 />
               )}
@@ -174,7 +216,7 @@ export default function VehicleImageCarousel({
           {/* Right: full next image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 transition-opacity bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
               onClick={goNext}
               role="button"
               tabIndex={0}
@@ -189,6 +231,8 @@ export default function VehicleImageCarousel({
                     src={toSameOriginImageUrl(imageUrls[nextIndex])}
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover object-center"
+                    loading="eager"
+                    decoding="async"
                     onError={() => markFailed(nextIndex)}
                   />
                 )}
@@ -202,7 +246,7 @@ export default function VehicleImageCarousel({
           <button
             type="button"
             onClick={goNext}
-            className="absolute right-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 transition-colors translate-x-2 md:right-2 md:translate-x-0"
+            className="absolute right-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 active:scale-95 transition-[transform,colors] translate-x-2 md:right-2 md:translate-x-0"
             aria-label="Next image"
           >
             <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -219,7 +263,7 @@ export default function VehicleImageCarousel({
               key={i}
               type="button"
               onClick={() => setIndex(i)}
-              className={`w-2 h-2 rounded-full transition-colors ${
+              className={`w-2 h-2 rounded-full transition-[transform,colors] active:scale-110 ${
                 i === index
                   ? "bg-neutral-900 dark:bg-neutral-100 w-4"
                   : "bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400 dark:hover:bg-neutral-500"
