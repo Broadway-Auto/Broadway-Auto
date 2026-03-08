@@ -510,8 +510,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
                 <Link
                   href="/create"
-                  className={`inline-flex items-center gap-2 py-3 text-sm font-medium text-white dark:text-neutral-900 bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors whitespace-nowrap ${
-                    toolbarExpanded ? "justify-start px-4 rounded-b-xl" : "justify-center px-3 rounded-b-xl"
+                  className={`inline-flex items-center gap-2 py-3 text-sm font-medium transition-colors whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover ${
+                    toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
                   }`}
                   aria-label="Add Vehicle"
                 >
@@ -526,7 +526,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <button
               type="button"
               onClick={() => setToolbarPinned((p) => !p)}
-              className={`inline-flex items-center py-2 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors ${
+              className={`inline-flex items-center py-2 rounded-b-xl text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors ${
                 toolbarExpanded ? "justify-end px-3" : "justify-center px-3"
               }`}
               aria-label={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}

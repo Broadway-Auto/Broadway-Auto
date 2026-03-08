@@ -3,20 +3,66 @@
 /* Class-based dark mode driven by data-theme on <html> */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Broadway Auto – light theme (default) */
 :root {
-  --background: #ffffff;
+  --background: #FFFFFF;
   --foreground: #171717;
+  --primary: #D81B78;
+  --secondary: #009E8A;
+  --accent: #4F63D6;
+  --soft-accent: #0077B6;
+  /* Primary neon */
+  --neon-pink: #FF3CA6;
+  --electric-cyan: #21F3E8;
+  --neon-violet: #6F7BFF;
+  /* Glow */
+  --glow-pink: #FF3CA680;
+  --glow-cyan: #21F3E880;
+  --glow-blue: #6F7BFF80;
+
+  --toolbar-accent: var(--primary);
+  --toolbar-accent-hover: #b8166a;
+  --toolbar-accent-foreground: #FFFFFF;
 }
 
+/* Broadway Auto – dark theme */
 [data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #070A0F;
+  --foreground: #e5e7eb;
+  --primary: #FF4DA6;
+  --secondary: #2EF2D6;
+  --accent: #7A8CFF;
+  --soft-accent: #00D1FF;
+  --neon-pink: #FF3CA6;
+  --electric-cyan: #21F3E8;
+  --neon-violet: #6F7BFF;
+  --glow-pink: #FF3CA680;
+  --glow-cyan: #21F3E880;
+  --glow-blue: #6F7BFF80;
+
+  --toolbar-accent: var(--primary);
+  --toolbar-accent-hover: #ff6bb8;
+  --toolbar-accent-foreground: #070A0F;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-soft-accent: var(--soft-accent);
+  --color-neon-pink: var(--neon-pink);
+  --color-electric-cyan: var(--electric-cyan);
+  --color-neon-violet: var(--neon-violet);
+  --color-glow-pink: var(--glow-pink);
+  --color-glow-cyan: var(--glow-cyan);
+  --color-glow-blue: var(--glow-blue);
+  --color-toolbar-accent: var(--toolbar-accent);
+  --color-toolbar-accent-hover: var(--toolbar-accent-hover);
+  --color-toolbar-accent-foreground: var(--toolbar-accent-foreground);
   --font-sans: var(--font-geist-sans);
+  --font-heading: var(--font-orbitron), var(--font-montserrat), var(--font-inter), sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -24,4 +70,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Headers and titles use Orbitron SemiBold */
+h1, h2, h3, h4, h5, h6,
+.font-heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
 }
