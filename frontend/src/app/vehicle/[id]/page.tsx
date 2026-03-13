@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { VehicleDto } from "../../../models/Vehicle";
 import { getVehicle, deleteVehicle } from "../../../lib/vehicleApi";
+import { submitContactInquiry } from "../../../lib/contactApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
 import { useAuth } from "../../../components/AuthProvider";
 
@@ -17,6 +18,7 @@ function formatMileage(n: number) {
 }
 
 type ContactPopoverProps = {
+  vehicleId: string;
   vehicleTitle: string;
   onClose: () => void;
 };
@@ -35,21 +37,26 @@ function formatUSPhone(digits: string): string {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
+function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProps) {
   const [contactMethod, setContactMethod] = useState<ContactMethod>("Either");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [phoneDisplay, setPhoneDisplay] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const showPhone = contactMethod === "Phone" || contactMethod === "Text message" || contactMethod === "Either";
   const showEmail = contactMethod === "Email" || contactMethod === "Either";
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitError(null);
     const form = e.currentTarget;
     const formData = new FormData(form);
     const phoneDigits = getPhoneDigits((formData.get("phone") as string) ?? "");
     const email = (formData.get("email") as string)?.trim() ?? "";
     const timeframe = (formData.get("timeframe") as string)?.trim() ?? "";
+    const name = (formData.get("name") as string)?.trim() ?? "";
+    const message = (formData.get("message") as string)?.trim() ?? "";
 
     const nextErrors: Record<string, string> = {};
 
@@ -77,7 +84,25 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    onClose();
+
+    setSubmitting(true);
+    try {
+      await submitContactInquiry({
+        vehicleId,
+        vehicleTitle,
+        name: name || undefined,
+        contactMethod,
+        phone: phoneDigits || undefined,
+        email: email || undefined,
+        timeframe,
+        message: message || undefined,
+      });
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to send. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const clearError = (field: string) => {
@@ -200,6 +225,9 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
             {errors.contact && (
               <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{errors.contact}</p>
             )}
+            {submitError && (
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{submitError}</p>
+            )}
           </div>
           {showPhone && (
             <div>
@@ -303,9 +331,10 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
             </button>
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-primary text-white px-3 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+              disabled={submitting}
+              className="flex-1 rounded-lg bg-primary text-white px-3 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              Send request
+              {submitting ? "Sending…" : "Send request"}
             </button>
           </div>
         </form>
@@ -502,6 +531,7 @@ export default function VehicleDetailPage() {
           {/* Contact me popover */}
           {contactOpen && (
             <ContactPopover
+              vehicleId={vehicle.id}
               vehicleTitle={title}
               onClose={() => setContactOpen(false)}
             />

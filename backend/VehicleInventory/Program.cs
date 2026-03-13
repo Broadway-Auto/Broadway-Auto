@@ -129,6 +129,8 @@ builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.Configure<ContactEmailSettings>(builder.Configuration.GetSection(ContactEmailSettings.SectionName));
+builder.Services.AddScoped<IContactNotificationService, ContactEmailService>();
 var app = builder.Build();
 
 #endregion
