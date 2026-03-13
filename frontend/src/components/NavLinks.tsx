@@ -21,6 +21,9 @@ export function NavLinksLeft() {
       <Link href="/inventory" className={linkClass}>
         Inventory
       </Link>
+      <Link href="/saved" className={linkClass}>
+        Saved
+      </Link>
       {!isLoading && isAdmin && (
         <Link href="/create" className={linkClass}>
           Add Vehicle

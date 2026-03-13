@@ -6,6 +6,7 @@ import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { AuthProvider } from "../components/AuthProvider";
+import { FavoritesProvider } from "../components/FavoritesProvider";
 import { NavLinksLeft, NavLinksRight } from "../components/NavLinks";
 import Image from "next/image";
 
@@ -62,6 +63,7 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <AuthProvider>
+            <FavoritesProvider>
             <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-neutral-900/80 sticky top-0 z-10">
               <nav className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
@@ -84,6 +86,7 @@ export default function RootLayout({
             <main className="flex-1">
               {children}
             </main>
+            </FavoritesProvider>
             <footer className="border-t border-neutral-200 dark:border-neutral-800 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
               © {new Date().getFullYear()} Broadway Auto. All rights reserved.
             </footer>

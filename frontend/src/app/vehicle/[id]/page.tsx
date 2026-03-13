@@ -8,6 +8,7 @@ import { getVehicle, deleteVehicle } from "../../../lib/vehicleApi";
 import { submitContactInquiry } from "../../../lib/contactApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
 import { useAuth } from "../../../components/AuthProvider";
+import { useFavorites } from "../../../components/FavoritesProvider";
 
 function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -348,7 +349,9 @@ export default function VehicleDetailPage() {
   const router = useRouter();
   const id = params?.id;
   const { isAdmin } = useAuth();
+  const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicle, setVehicle] = useState<VehicleDto | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -432,6 +435,27 @@ export default function VehicleDetailPage() {
 
   const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
 
+  async function handleShare() {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/vehicle/${vehicle.id}` : "";
+    const text = `Check out this vehicle: ${title}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, url, text });
+        setShareFeedback("Shared!");
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") setShareFeedback("Could not share");
+      }
+    } else {
+      try {
+        await navigator.clipboard?.writeText(url);
+        setShareFeedback("Link copied!");
+      } catch {
+        setShareFeedback("Could not copy link");
+      }
+    }
+    setTimeout(() => setShareFeedback(null), 2000);
+  }
+
   return (
     <main className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950/50">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
@@ -514,7 +538,35 @@ export default function VehicleDetailPage() {
               <span className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(vehicle.price)}</span>
               <span className="text-neutral-500 dark:text-neutral-400">{formatMileage(vehicle.mileage)}</span>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
+                aria-label="Share this listing"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                {shareFeedback ?? "Share"}
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleFavorite(vehicle.id)}
+                className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
+                aria-label={isFavorite(vehicle.id) ? "Remove from saved" : "Save to favorites"}
+              >
+                {isFavorite(vehicle.id) ? (
+                  <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                )}
+                {isFavorite(vehicle.id) ? "Saved" : "Save"}
+              </button>
               <button
                 type="button"
                 onClick={() => setContactOpen(true)}
