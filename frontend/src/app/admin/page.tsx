@@ -39,7 +39,7 @@ export default function AdminPage() {
   if (isLoading || !isAdmin) {
     return (
       <main className="p-8 max-w-md mx-auto">
-        <p className="text-neutral-500">Loading…</p>
+        <p className="text-muted">Loading…</p>
       </main>
     );
   }
@@ -47,7 +47,7 @@ export default function AdminPage() {
   return (
     <main className="p-8 max-w-lg mx-auto">
       <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">Admin</h1>
-      <p className="text-neutral-600 dark:text-neutral-400 text-sm mb-8">
+      <p className="text-muted text-sm mb-8">
         Add another admin user. They can log in from anywhere with their username and password.
       </p>
 
@@ -64,7 +64,7 @@ export default function AdminPage() {
           </div>
         )}
         <div>
-          <label htmlFor="new-username" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+          <label htmlFor="new-username" className="block text-sm font-medium text-foreground mb-1">
             Username
           </label>
           <input
@@ -72,12 +72,12 @@ export default function AdminPage() {
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-neutral-900 dark:text-neutral-100"
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
             required
           />
         </div>
         <div>
-          <label htmlFor="new-password" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+          <label htmlFor="new-password" className="block text-sm font-medium text-foreground mb-1">
             Password (min 8 characters)
           </label>
           <input
@@ -86,21 +86,21 @@ export default function AdminPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={8}
-            className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-neutral-900 dark:text-neutral-100"
+            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
             required
           />
         </div>
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 px-4 py-2 text-sm font-medium hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50"
+          className="rounded-lg bg-primary text-toolbar-accent-foreground px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? "Adding…" : "Add admin user"}
         </button>
       </form>
 
       <p>
-        <Link href="/" className="text-sm text-neutral-500 dark:text-neutral-400 hover:underline">
+        <Link href="/" className="text-sm text-muted hover:underline">
           ← Back to site
         </Link>
       </p>

@@ -289,7 +289,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         <button
           type="button"
           onClick={() => setFiltersOpen(false)}
-          className="fixed inset-0 z-30 bg-black/20 dark:bg-black/40 backdrop-blur-[1px]"
+          className="fixed inset-0 z-30 bg-foreground/20 backdrop-blur-[1px]"
           aria-label="Close filters"
         />
       )}
@@ -301,13 +301,13 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           style={{ width: filtersOpen ? 320 : 0 }}
           aria-hidden={!filtersOpen}
         >
-          <div className="h-full w-[320px] border-r border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl flex flex-col">
-            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-neutral-200 dark:border-neutral-700">
-              <span className="font-medium text-neutral-900 dark:text-neutral-100">Filters</span>
+          <div className="h-full w-[320px] border-r border-border bg-card shadow-xl flex flex-col">
+            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-border">
+              <span className="font-medium text-foreground">Filters</span>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover"
                 aria-label="Close filters"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -319,14 +319,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Make</label>
+                    <label className="mb-1 block text-xs font-medium text-muted">Make</label>
                     <select
                       value={filters.make}
                       onChange={(e) => {
                         updateFilter("make", e.target.value);
                         updateFilter("model", "");
                       }}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     >
                       <option value="">Any</option>
                       {unique.makes.map((m) => (
@@ -335,11 +335,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Model</label>
+                    <label className="mb-1 block text-xs font-medium text-muted">Model</label>
                     <select
                       value={filters.model}
                       onChange={(e) => updateFilter("model", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     >
                       <option value="">Any</option>
                       {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
@@ -349,67 +349,67 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Year</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Year</label>
                   <div className="flex gap-2 items-center">
                     <input
                       type="number"
                       placeholder="Min"
                       value={filters.yearMin}
                       onChange={(e) => updateFilter("yearMin", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
-                    <span className="text-neutral-400 shrink-0">–</span>
+                    <span className="text-muted shrink-0">–</span>
                     <input
                       type="number"
                       placeholder="Max"
                       value={filters.yearMax}
                       onChange={(e) => updateFilter("yearMax", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Price ($)</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Price ($)</label>
                   <div className="flex gap-2 items-center">
                     <input
                       type="number"
                       placeholder="Min"
                       value={filters.priceMin}
                       onChange={(e) => updateFilter("priceMin", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
-                    <span className="text-neutral-400 shrink-0">–</span>
+                    <span className="text-muted shrink-0">–</span>
                     <input
                       type="number"
                       placeholder="Max"
                       value={filters.priceMax}
                       onChange={(e) => updateFilter("priceMax", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Mileage</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Mileage</label>
                   <div className="flex gap-2 items-center">
                     <input
                       type="number"
                       placeholder="Min"
                       value={filters.mileageMin}
                       onChange={(e) => updateFilter("mileageMin", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
-                    <span className="text-neutral-400 shrink-0">–</span>
+                    <span className="text-muted shrink-0">–</span>
                     <input
                       type="number"
                       placeholder="Max"
                       value={filters.mileageMax}
                       onChange={(e) => updateFilter("mileageMax", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Transmission</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Transmission</label>
                   <div className="flex flex-wrap gap-3">
                     {unique.transmissions.map((t) => (
                       <label key={t} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
@@ -417,7 +417,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                           type="checkbox"
                           checked={filters.transmission.includes(t)}
                           onChange={() => toggleArrayFilter("transmission", t)}
-                          className="rounded border-neutral-400"
+                          className="rounded border-border"
                         />
                         {t}
                       </label>
@@ -425,7 +425,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Fuel type</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Fuel type</label>
                   <div className="flex flex-wrap gap-3">
                     {unique.fuelTypes.map((ft) => (
                       <label key={ft} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
@@ -433,7 +433,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                           type="checkbox"
                           checked={filters.fuelType.includes(ft)}
                           onChange={() => toggleArrayFilter("fuelType", ft)}
-                          className="rounded border-neutral-400"
+                          className="rounded border-border"
                         />
                         {ft}
                       </label>
@@ -441,7 +441,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Drive</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Drive</label>
                   <div className="flex flex-wrap gap-3">
                     {unique.drives.map((d) => (
                       <label key={d} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
@@ -449,7 +449,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                           type="checkbox"
                           checked={filters.drive.includes(d)}
                           onChange={() => toggleArrayFilter("drive", d)}
-                          className="rounded border-neutral-400"
+                          className="rounded border-border"
                         />
                         {d}
                       </label>
@@ -458,11 +458,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Doors</label>
+                    <label className="mb-1 block text-xs font-medium text-muted">Doors</label>
                     <select
                       value={filters.doors}
                       onChange={(e) => updateFilter("doors", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     >
                       <option value="">Any</option>
                       {unique.doors.map((d) => (
@@ -471,11 +471,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Seats</label>
+                    <label className="mb-1 block text-xs font-medium text-muted">Seats</label>
                     <select
                       value={filters.seats}
                       onChange={(e) => updateFilter("seats", e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 text-sm"
+                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
                     >
                       <option value="">Any</option>
                       {unique.seats.map((s) => (
@@ -488,7 +488,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-hover"
                   >
                     Clear filters
                   </button>
@@ -507,8 +507,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           role="presentation"
         >
           <div
-            className={`flex flex-col rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg overflow-hidden transition-[width,box-shadow] duration-400 ease-in-out ${
-              toolbarExpanded ? "w-auto" : "w-12"
+            className={`flex flex-col rounded-xl border border-border bg-card shadow-lg overflow-hidden transition-[width] duration-300 ease-out ${
+              toolbarExpanded ? "w-44" : "w-12"
             }`}
             onMouseEnter={() => setToolbarHover(true)}
             onMouseLeave={() => setToolbarHover(false)}
@@ -517,12 +517,12 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <button
               type="button"
               onClick={() => setFiltersOpen((o) => !o)}
-              className={`inline-flex items-center rounded-t-xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+              className={`inline-flex items-center rounded-t-xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
                 toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
               } ${
                 filtersOpen
-                  ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
-                  : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                  ? "bg-surface text-foreground"
+                  : "text-foreground hover:bg-surface-hover"
               }`}
               aria-expanded={filtersOpen}
               aria-label={hasActiveFilters ? "Filters (active)" : "Filters"}
@@ -536,13 +536,13 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                 </svg>
               )}
-              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Filters</span>
+              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Filters</span>
             </button>
-            <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+            <div className="h-px bg-border" aria-hidden />
             <button
               type="button"
               onClick={handleToggleImages}
-              className={`inline-flex items-center py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+              className={`inline-flex items-center py-3 text-sm font-medium text-foreground hover:bg-surface-hover whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
                 toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
               }`}
               aria-pressed={showImages}
@@ -558,14 +558,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.997 0 9.6.722 13.5 2.252-1.968 1.928-3.96 3.09-6.191 4.241M6.228 6.228 3 3m3.228 3.228 3.228 3.228m3.228 3.228 3.228 3.228M3 3l3.228 3.228m12.772 0L21 21M3 21 21 3" />
                 </svg>
               )}
-              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Images</span>
+              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Images</span>
             </button>
             {showAddLink && isAdmin && (
               <>
-                <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+                <div className="h-px bg-border" aria-hidden />
                 <Link
                   href="/create"
-                  className={`inline-flex items-center py-3 text-sm font-medium whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+                  className={`inline-flex items-center py-3 text-sm font-medium whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-out ${
                     toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
                   }`}
                   aria-label="Add Vehicle"
@@ -573,15 +573,15 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
-                  <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"}`}>Add Vehicle</span>
+                  <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"}`}>Add Vehicle</span>
                 </Link>
               </>
             )}
-            <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
+            <div className="h-px bg-border" aria-hidden />
             <button
               type="button"
               onClick={() => setToolbarPinned((p) => !p)}
-              className={`inline-flex items-center justify-center py-2 rounded-b-xl px-3 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-[color,background-color,justify-content] duration-300 ease-in-out ${
+              className={`inline-flex items-center justify-center py-2 rounded-b-xl px-3 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 ease-out ${
                 toolbarExpanded ? "justify-end" : ""
               }`}
               aria-label={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
@@ -603,7 +603,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       {/* Page title and main content: left padding when toolbar is visible so title aligns with first item */}
       <div className={!error && vehicles.length > 0 ? "pl-20" : ""}>
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <h2 className="font-semibold text-neutral-900 dark:text-neutral-100 text-[length:var(--text-page-title)]">{title}</h2>
+          <h2 className="font-semibold text-foreground text-[length:var(--text-page-title)]">{title}</h2>
         </div>
 
       {error && (
@@ -613,18 +613,18 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       )}
 
       {!error && vehicles.length === 0 && (
-        <p className="text-neutral-500 dark:text-neutral-400">No vehicles in inventory yet.</p>
+        <p className="text-muted">No vehicles in inventory yet.</p>
       )}
 
       {!error && vehicles.length > 0 && filteredVehicles.length === 0 && (
-        <p className="text-neutral-500 dark:text-neutral-400">
+        <p className="text-muted">
           No vehicles match your filters. <button type="button" onClick={clearFilters} className="underline hover:no-underline">Clear filters</button>
         </p>
       )}
 
       {!error && filteredVehicles.length > 0 && (
         <>
-          <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mb-4 text-sm text-muted">
             {hasActiveFilters ? (
               <>Showing {filteredVehicles.length} of {vehicles.length} vehicles</>
             ) : (
@@ -634,7 +634,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
-              <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out overflow-hidden">
+              <div className="w-full rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
+                <div className="flex flex-col w-full h-full rounded-[11px] bg-card/55 overflow-hidden">
                 <Link
                   href={`/vehicle/${v.id}`}
                   onMouseEnter={() => prefetchVehicle(v.id)}
@@ -642,11 +643,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 >
                   {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}
                   {showImages && (
-                    <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-700 overflow-hidden relative" style={{ paddingBottom: "100%" }}>
+                    <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-surface overflow-hidden relative" style={{ paddingBottom: "100%" }}>
                       <div className="absolute inset-0">
                         {v.imageUrls?.[0] ? (
                           failedImageUrls.has(v.imageUrls[0]) ? (
-                            <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                            <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
                           ) : (
                             <img
                               src={toSameOriginImageUrl(v.imageUrls[0])}
@@ -658,33 +659,34 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                             />
                           )
                         ) : (
-                          <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                          <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
                         )}
                       </div>
                     </div>
                   )}
                   <div className="flex flex-col flex-1 min-h-0">
-                    <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg line-clamp-2">
+                    <h3 className="font-semibold text-foreground text-lg line-clamp-2">
                       {v.year} {v.make} {v.model}
                     </h3>
-                    <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm line-clamp-1">
+                    <p className="mt-1 text-primary text-sm line-clamp-1">
                       {[v.transmission, v.fuelType, v.drive].filter(Boolean).join(" · ") || "—"}
                     </p>
                     {v.engine && (
-                      <p className="mt-0.5 text-neutral-500 dark:text-neutral-500 text-xs line-clamp-1">{v.engine}</p>
+                      <p className="mt-0.5 text-soft-accent text-xs line-clamp-1">{v.engine}</p>
                     )}
                     <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
-                      <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
-                      <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
+                      <span className="font-semibold text-foreground">{formatPrice(v.price)}</span>
+                      <span className="text-electric-cyan">{formatMileage(v.mileage)}</span>
                     </div>
                   </div>
                 </Link>
-                <div className="flex items-center justify-between gap-1 px-3 py-2 border-t border-neutral-200 dark:border-neutral-700">
+                <div className="h-px bg-gradient-to-r from-neon-pink to-electric-cyan" aria-hidden />
+                <div className="flex items-center justify-between gap-1 px-3 py-2">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={(e) => handleShare(e, v)}
-                      className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                      className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
                       aria-label="Share this listing"
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -694,11 +696,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     <button
                       type="button"
                       onClick={(e) => handleSave(e, v)}
-                      className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                      className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
                       aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
                     >
                       {isFavorite(v.id) ? (
-                        <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                           <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
                         </svg>
                       ) : (
@@ -713,7 +715,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                       <Link
                         href={`/vehicle/${v.id}/edit`}
                         onClick={(e) => e.stopPropagation()}
-                        className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                        className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
                         aria-label="Edit this vehicle"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -724,7 +726,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                         type="button"
                         onClick={(e) => handleDelete(e, v)}
                         disabled={deletingId === v.id}
-                        className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="p-2 rounded-lg text-red-500 dark:text-red-300 hover:text-red-600 dark:hover:text-red-200 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label="Delete this vehicle"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -733,6 +735,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                       </button>
                     </div>
                   )}
+                </div>
                 </div>
               </div>
             </li>
@@ -743,7 +746,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <div
               role="status"
               aria-live="polite"
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg px-4 py-3 text-sm font-medium text-neutral-800 dark:text-neutral-100 toast-notification"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-border bg-card shadow-lg px-4 py-3 text-sm font-medium text-foreground toast-notification"
             >
               {toastMessage}
             </div>

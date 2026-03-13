@@ -19,6 +19,12 @@
   --glow-pink: #FF3CA680;
   --glow-cyan: #21F3E880;
   --glow-blue: #6F7BFF80;
+  /* Semantic surfaces & borders */
+  --border: #e5e5e5;
+  --muted: #737373;
+  --card: #ffffff;
+  --surface: #f5f5f5;
+  --surface-hover: #e5e5e5;
 
   --toolbar-accent: var(--primary);
   --toolbar-accent-hover: #b8166a;
@@ -39,6 +45,12 @@
   --glow-pink: #FF3CA680;
   --glow-cyan: #21F3E880;
   --glow-blue: #6F7BFF80;
+  /* Semantic surfaces & borders */
+  --border: #1e293b;
+  --muted: #94a3b8;
+  --card: #0f172a;
+  --surface: #1e293b;
+  --surface-hover: #334155;
 
   --toolbar-accent: var(--primary);
   --toolbar-accent-hover: #ff6bb8;
@@ -58,6 +70,11 @@
   --color-glow-pink: var(--glow-pink);
   --color-glow-cyan: var(--glow-cyan);
   --color-glow-blue: var(--glow-blue);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-toolbar-accent: var(--toolbar-accent);
   --color-toolbar-accent-hover: var(--toolbar-accent-hover);
   --color-toolbar-accent-foreground: var(--toolbar-accent-foreground);

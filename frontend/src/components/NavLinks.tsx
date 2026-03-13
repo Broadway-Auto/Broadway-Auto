@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
-const linkClass = "hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors";
+const linkClass = "hover:text-foreground transition-colors";
 /** Header nav text size: use text-xs | text-sm | text-base | text-lg */
 const navLeftTextSize = "text-lg";
 const navRightTextSize = "text-sm";
@@ -14,7 +14,7 @@ export function NavLinksLeft() {
   const { isAdmin, isLoading } = useAuth();
 
   return (
-    <div className={`flex items-center gap-6 ${navLeftTextSize} text-neutral-600 dark:text-neutral-400`}>
+    <div className={`flex items-center gap-6 ${navLeftTextSize} text-muted`}>
       <Link href="/" className={linkClass}>
         Home
       </Link>
@@ -38,7 +38,7 @@ export function NavLinksRight() {
   const { isAdmin, isLoading, logout } = useAuth();
 
   return (
-    <div className={`flex items-center gap-6 ${navRightTextSize} text-neutral-600 dark:text-neutral-400`}>
+    <div className={`flex items-center gap-6 ${navRightTextSize} text-muted`}>
       {!isLoading && (
         <>
           {isAdmin ? (

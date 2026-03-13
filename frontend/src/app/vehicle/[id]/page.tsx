@@ -187,23 +187,23 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
       <button
         type="button"
         onClick={onClose}
-        className="absolute inset-0 bg-black/50 dark:bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-foreground/50 backdrop-blur-sm"
         aria-label="Close"
       />
       <div
-        className="relative w-full max-w-md rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl"
+        className="relative w-full max-w-md rounded-xl border border-border bg-card shadow-xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-title"
       >
-        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 px-4 py-3">
-          <h2 id="contact-title" className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <h2 id="contact-title" className="text-lg font-semibold text-foreground">
             Contact us
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover"
             aria-label="Close"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -212,24 +212,24 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            About: <span className="font-medium text-neutral-700 dark:text-neutral-300">{vehicleTitle}</span>
+          <p className="text-sm text-muted">
+            About: <span className="font-medium text-foreground">{vehicleTitle}</span>
           </p>
           <div>
-            <label htmlFor="contact-name" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Name <span className="text-neutral-400 font-normal">(optional)</span>
+            <label htmlFor="contact-name" className="mb-1 block text-sm font-medium text-foreground">
+              Name <span className="text-muted font-normal">(optional)</span>
             </label>
             <input
               id="contact-name"
               type="text"
               name="name"
               autoComplete="name"
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
               placeholder="Your name"
             />
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            <label className="mb-2 block text-sm font-medium text-foreground">
               Preferred contact method
             </label>
             <div className="flex flex-wrap gap-3">
@@ -250,9 +250,9 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
                         return next;
                       });
                     }}
-                    className="rounded-full border-neutral-400 text-primary cursor-pointer"
+                    className="rounded-full border-border text-primary cursor-pointer"
                   />
-                  <span className="text-sm text-neutral-700 dark:text-neutral-300">{method}</span>
+                  <span className="text-sm text-foreground">{method}</span>
                 </label>
               ))}
             </div>
@@ -265,7 +265,7 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
           </div>
           {showPhone && (
             <div>
-              <label htmlFor="contact-phone" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <label htmlFor="contact-phone" className="mb-1 block text-sm font-medium text-foreground">
                 {contactMethod === "Text message" ? "Phone number (for text)" : contactMethod === "Either" ? "Phone" : "Phone number"}
                 {contactMethod !== "Either" && <span className="text-red-500 dark:text-red-400"> *</span>}
               </label>
@@ -278,8 +278,8 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
                 autoComplete="tel"
                 onFocus={() => clearError("phone")}
                 onBlur={validatePhoneOnBlur}
-                className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
-                  errors.phone ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-foreground bg-surface ${
+                  errors.phone ? "border-red-500 dark:border-red-400" : "border-border"
                 }`}
                 placeholder="(555) 123-4567"
                 inputMode="numeric"
@@ -294,7 +294,7 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
           )}
           {showEmail && (
             <div>
-              <label htmlFor="contact-email" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <label htmlFor="contact-email" className="mb-1 block text-sm font-medium text-foreground">
                 Email
                 {contactMethod !== "Either" && <span className="text-red-500 dark:text-red-400"> *</span>}
               </label>
@@ -305,8 +305,8 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
                 autoComplete="email"
                 onFocus={() => clearError("email")}
                 onBlur={validateEmailOnBlur}
-                className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
-                  errors.email ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-foreground bg-surface ${
+                  errors.email ? "border-red-500 dark:border-red-400" : "border-border"
                 }`}
                 placeholder="you@example.com"
                 aria-invalid={!!errors.email}
@@ -318,7 +318,7 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
             </div>
           )}
           <div>
-            <label htmlFor="contact-timeframe" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="contact-timeframe" className="mb-1 block text-sm font-medium text-foreground">
               Best time to contact <span className="text-red-500 dark:text-red-400">*</span>
             </label>
             <select
@@ -326,8 +326,8 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
               name="timeframe"
               onFocus={() => clearError("timeframe")}
               onBlur={validateTimeframeOnBlur}
-              className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
-                errors.timeframe ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+              className={`w-full rounded-lg border px-3 py-2 text-sm text-foreground bg-surface ${
+                errors.timeframe ? "border-red-500 dark:border-red-400" : "border-border"
               }`}
               aria-invalid={!!errors.timeframe}
               aria-describedby={errors.timeframe ? "contact-timeframe-error" : undefined}
@@ -344,14 +344,14 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
             )}
           </div>
           <div>
-            <label htmlFor="contact-message" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Message <span className="text-neutral-400 font-normal">(optional)</span>
+            <label htmlFor="contact-message" className="mb-1 block text-sm font-medium text-foreground">
+              Message <span className="text-muted font-normal">(optional)</span>
             </label>
             <textarea
               id="contact-message"
               name="message"
               rows={3}
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 resize-none"
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground resize-none"
               placeholder="Any questions or notes…"
             />
           </div>
@@ -359,7 +359,7 @@ function ContactPopover({ vehicleId, vehicleTitle, onClose }: ContactPopoverProp
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+              className="flex-1 rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
             >
               Cancel
             </button>
@@ -429,7 +429,7 @@ export default function VehicleDetailPage() {
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3">
           {error}
         </div>
-        <Link href="/" className="mt-4 inline-block text-neutral-600 dark:text-neutral-400 hover:underline">← Back to inventory</Link>
+        <Link href="/" className="mt-4 inline-block text-muted hover:underline">← Back to inventory</Link>
       </main>
     );
   }
@@ -437,7 +437,7 @@ export default function VehicleDetailPage() {
   if (!vehicle) {
     return (
       <main className="p-8 max-w-4xl mx-auto">
-        <p className="text-neutral-500 dark:text-neutral-400">Loading…</p>
+        <p className="text-muted">Loading…</p>
       </main>
     );
   }
@@ -514,10 +514,10 @@ export default function VehicleDetailPage() {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950/50">
+    <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <Link href="/" className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
+          <Link href="/" className="inline-flex items-center gap-1 text-muted hover:text-foreground transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             Back to inventory
           </Link>
@@ -525,7 +525,7 @@ export default function VehicleDetailPage() {
             <div className="flex items-center gap-3">
               <Link
                 href={`/vehicle/${id}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
               >
                 Edit
               </Link>
@@ -539,7 +539,7 @@ export default function VehicleDetailPage() {
                 </button>
               ) : (
                 <span className="flex items-center gap-2 text-sm">
-                  <span className="text-neutral-600 dark:text-neutral-400">Remove this vehicle?</span>
+                  <span className="text-muted">Remove this vehicle?</span>
                   <button
                     type="button"
                     onClick={async () => {
@@ -564,7 +564,7 @@ export default function VehicleDetailPage() {
                     type="button"
                     onClick={() => setDeleteConfirm(false)}
                     disabled={deleting}
-                    className="rounded border border-neutral-300 dark:border-neutral-600 px-2 py-1 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50"
+                    className="rounded border border-border px-2 py-1 text-sm hover:bg-surface-hover disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -588,12 +588,12 @@ export default function VehicleDetailPage() {
         <div className="space-y-8">
           {/* Headline: title, price, mileage */}
           <section>
-            <h1 className="text-3xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">
               {title}
             </h1>
             <div className="mt-3 flex flex-wrap items-baseline gap-4">
-              <span className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(vehicle.price)}</span>
-              <span className="text-neutral-500 dark:text-neutral-400">{formatMileage(vehicle.mileage)}</span>
+              <span className="text-2xl font-semibold text-foreground">{formatPrice(vehicle.price)}</span>
+              <span className="text-muted">{formatMileage(vehicle.mileage)}</span>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3 relative">
               {/* Toast: centered just above the buttons */}
@@ -601,7 +601,7 @@ export default function VehicleDetailPage() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="absolute left-1/2 bottom-full -translate-x-1/2 -translate-y-2 z-50 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg px-4 py-3 text-sm font-medium text-neutral-800 dark:text-neutral-100 toast-notification whitespace-nowrap"
+                  className="absolute left-1/2 bottom-full -translate-x-1/2 -translate-y-2 z-50 rounded-lg border border-border bg-card shadow-lg px-4 py-3 text-sm font-medium text-foreground toast-notification whitespace-nowrap"
                 >
                   {toastMessage}
                 </div>
@@ -609,7 +609,7 @@ export default function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
                 aria-label="Share this listing"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -620,7 +620,7 @@ export default function VehicleDetailPage() {
               <button
                 type="button"
                 onClick={handleToggleSave}
-                className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
                 aria-label={isFavorite(vehicle.id) ? "Remove from saved" : "Save to favorites"}
               >
                 {isFavorite(vehicle.id) ? (
@@ -657,11 +657,11 @@ export default function VehicleDetailPage() {
           )}
 
           {/* Specifications */}
-          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Specifications</h2>
+              <h2 className="text-lg font-semibold text-foreground">Specifications</h2>
               {isAdmin && editingSection !== "specs" && (
-                <button type="button" onClick={() => setEditingSection("specs")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit specifications">
+                <button type="button" onClick={() => setEditingSection("specs")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit specifications">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -690,35 +690,35 @@ export default function VehicleDetailPage() {
               >
                 {(["engine", "drive", "transmission", "fuelType", "title", "doors", "seats", "exterior", "interior", "vin", "stockNumber"] as const).map((key) => (
                   <label key={key} className="flex flex-col gap-1">
-                    <span className="text-neutral-500 dark:text-neutral-400">{key === "stockNumber" ? "Stock #" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
-                    <input type={key === "doors" || key === "seats" || key === "stockNumber" ? "number" : "text"} name={key} defaultValue={vehicle[key] ?? ""} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                    <span className="text-muted">{key === "stockNumber" ? "Stock #" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    <input type={key === "doors" || key === "seats" || key === "stockNumber" ? "number" : "text"} name={key} defaultValue={vehicle[key] ?? ""} className="rounded-lg border border-border bg-surface px-2 py-1.5" />
                   </label>
                 ))}
                 <div className="sm:col-span-2 flex gap-2 pt-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : specItems.length > 0 ? (
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {specItems.map(({ label, value }) => (
                   <div key={label} className="flex justify-between sm:block gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">{label}</dt>
-                    <dd className="text-neutral-900 dark:text-neutral-100 font-medium">{value}</dd>
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="text-foreground font-medium">{value}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No specifications.</p>
+              <p className="text-muted text-sm">No specifications.</p>
             )}
           </section>
 
           {/* Performance */}
-          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Performance</h2>
+              <h2 className="text-lg font-semibold text-foreground">Performance</h2>
               {isAdmin && editingSection !== "performance" && (
-                <button type="button" onClick={() => setEditingSection("performance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit performance">
+                <button type="button" onClick={() => setEditingSection("performance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit performance">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -736,35 +736,35 @@ export default function VehicleDetailPage() {
               >
                 {(["mpgCity", "mpgHighway", "mpgCombined", "horsepower", "torque", "cylinders"] as const).map((key) => (
                   <label key={key} className="flex flex-col gap-1">
-                    <span className="text-neutral-500 dark:text-neutral-400">{key === "mpgCity" ? "MPG city" : key === "mpgHighway" ? "MPG highway" : key === "mpgCombined" ? "MPG combined" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
-                    <input type="number" name={key} defaultValue={vehicle[key] ?? ""} min={0} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                    <span className="text-muted">{key === "mpgCity" ? "MPG city" : key === "mpgHighway" ? "MPG highway" : key === "mpgCombined" ? "MPG combined" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    <input type="number" name={key} defaultValue={vehicle[key] ?? ""} min={0} className="rounded-lg border border-border bg-surface px-2 py-1.5" />
                   </label>
                 ))}
                 <div className="sm:col-span-2 flex gap-2 pt-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : perfItems.length > 0 ? (
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {perfItems.map(({ label, value }) => (
                   <div key={label} className="flex justify-between sm:block gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">{label}</dt>
-                    <dd className="text-neutral-900 dark:text-neutral-100 font-medium">{value}</dd>
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="text-foreground font-medium">{value}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No performance data.</p>
+              <p className="text-muted text-sm">No performance data.</p>
             )}
           </section>
 
           {/* Description */}
-          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Description</h2>
+              <h2 className="text-lg font-semibold text-foreground">Description</h2>
               {isAdmin && editingSection !== "description" && (
-                <button type="button" onClick={() => setEditingSection("description")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit description">
+                <button type="button" onClick={() => setEditingSection("description")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit description">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -778,25 +778,25 @@ export default function VehicleDetailPage() {
                   saveSectionUpdate({ description: val });
                 }}
               >
-                <textarea name="description" rows={6} defaultValue={vehicle.description ?? ""} className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm" placeholder="Vehicle description…" />
+                <textarea name="description" rows={6} defaultValue={vehicle.description ?? ""} className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm" placeholder="Vehicle description…" />
                 <div className="flex gap-2 mt-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : vehicle.description ? (
-              <p className="text-neutral-700 dark:text-neutral-300 text-sm whitespace-pre-wrap leading-relaxed">{vehicle.description}</p>
+              <p className="text-foreground text-sm whitespace-pre-wrap leading-relaxed">{vehicle.description}</p>
             ) : (
-              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No description.</p>
+              <p className="text-muted text-sm">No description.</p>
             )}
           </section>
 
           {/* Features */}
-          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Features</h2>
+              <h2 className="text-lg font-semibold text-foreground">Features</h2>
               {isAdmin && editingSection !== "features" && (
-                <button type="button" onClick={() => setEditingSection("features")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit features">
+                <button type="button" onClick={() => setEditingSection("features")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit features">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -811,30 +811,30 @@ export default function VehicleDetailPage() {
                   saveSectionUpdate({ features });
                 }}
               >
-                <textarea name="features" rows={5} defaultValue={(vehicle.features ?? []).join("\n")} className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm" placeholder="One feature per line" />
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">One feature per line.</p>
+                <textarea name="features" rows={5} defaultValue={(vehicle.features ?? []).join("\n")} className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm" placeholder="One feature per line" />
+                <p className="mt-1 text-xs text-muted">One feature per line.</p>
                 <div className="flex gap-2 mt-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : vehicle.features && vehicle.features.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
                 {vehicle.features.map((f, i) => (
-                  <li key={i} className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-3 py-1.5 text-sm text-neutral-800 dark:text-neutral-200">{f}</li>
+                  <li key={i} className="rounded-full bg-surface px-3 py-1.5 text-sm text-foreground">{f}</li>
                 ))}
               </ul>
             ) : (
-              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No features listed.</p>
+              <p className="text-muted text-sm">No features listed.</p>
             )}
           </section>
 
           {/* Maintenance records */}
-          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Maintenance records</h2>
+              <h2 className="text-lg font-semibold text-foreground">Maintenance records</h2>
               {isAdmin && editingSection !== "maintenance" && (
-                <button type="button" onClick={() => setEditingSection("maintenance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit maintenance records">
+                <button type="button" onClick={() => setEditingSection("maintenance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit maintenance records">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -857,29 +857,29 @@ export default function VehicleDetailPage() {
                 className="space-y-3"
               >
                 {((vehicle.maintenanceRecords ?? []).length > 0 ? vehicle.maintenanceRecords! : [{ date: "", description: "", mileage: 0 }]).map((rec, i) => (
-                  <div key={i} data-maintenance-row className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg border border-neutral-200 dark:border-neutral-600 p-3 text-sm">
-                    <input type="date" name="date" defaultValue={rec.date?.toString().slice(0, 10)} className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
-                    <input type="text" name="desc" defaultValue={rec.description} placeholder="Description" className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 sm:col-span-2" />
-                    <input type="number" name="mileage" defaultValue={rec.mileage || ""} min={0} placeholder="Mileage" className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                  <div key={i} data-maintenance-row className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg border border-border p-3 text-sm">
+                    <input type="date" name="date" defaultValue={rec.date?.toString().slice(0, 10)} className="rounded border border-border bg-surface px-2 py-1.5" />
+                    <input type="text" name="desc" defaultValue={rec.description} placeholder="Description" className="rounded border border-border bg-surface px-2 py-1.5 sm:col-span-2" />
+                    <input type="number" name="mileage" defaultValue={rec.mileage || ""} min={0} placeholder="Mileage" className="rounded border border-border bg-surface px-2 py-1.5" />
                   </div>
                 ))}
                 <div className="flex gap-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : vehicle.maintenanceRecords && vehicle.maintenanceRecords.length > 0 ? (
               <ul className="space-y-2">
                 {vehicle.maintenanceRecords.map((rec, i) => (
-                  <li key={i} className="rounded-lg border border-neutral-200 dark:border-neutral-600 p-3 text-sm">
-                    <span className="font-medium text-neutral-700 dark:text-neutral-300">{rec.date}</span>
-                    <span className="text-neutral-500 dark:text-neutral-400"> — {rec.description}</span>
-                    <span className="text-neutral-500 dark:text-neutral-400"> ({formatMileage(rec.mileage)})</span>
+                  <li key={i} className="rounded-lg border border-border p-3 text-sm">
+                    <span className="font-medium text-foreground">{rec.date}</span>
+                    <span className="text-muted"> — {rec.description}</span>
+                    <span className="text-muted"> ({formatMileage(rec.mileage)})</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No maintenance records.</p>
+              <p className="text-muted text-sm">No maintenance records.</p>
             )}
           </section>
 
@@ -902,7 +902,7 @@ export default function VehicleDetailPage() {
                   saveSectionUpdate({ comments: val });
                 }}
               >
-                <textarea name="comments" rows={4} defaultValue={vehicle.comments ?? ""} className="w-full rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-amber-900 dark:text-amber-100" placeholder="Internal notes…" />
+                <textarea name="comments" rows={4} defaultValue={vehicle.comments ?? ""} className="w-full rounded-lg border border-amber-300 dark:border-amber-700 bg-surface px-3 py-2 text-sm text-amber-900 dark:text-amber-100" placeholder="Internal notes…" />
                 <div className="flex gap-2 mt-2">
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-amber-600 text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
                   <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-amber-300 dark:border-amber-700 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-200">Cancel</button>

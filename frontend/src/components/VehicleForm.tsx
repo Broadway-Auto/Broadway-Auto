@@ -71,14 +71,14 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <label className="mb-1 block text-sm font-medium text-neutral-600 dark:text-neutral-400">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-muted">{label}</label>
       {children}
     </div>
   );
 }
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-400 dark:focus:ring-neutral-500";
+  "w-full rounded-lg border border-border bg-surface text-foreground px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent";
 
 /** Capitalize first letter of each word (e.g. "some make" -> "Some Make"). */
 function toPascalCase(s: string): string {
@@ -722,7 +722,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
   return (
     <form id="vehicle-form" onSubmit={submit} className="max-w-4xl space-y-8">
-      <h2 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{vehicleId ? "Edit Vehicle" : "Add Vehicle"}</h2>
+      <h2 className="text-2xl font-semibold text-foreground">{vehicleId ? "Edit Vehicle" : "Add Vehicle"}</h2>
 
       {submitError && (
         <p className="text-red-600 dark:text-red-400 text-sm">{submitError}</p>
@@ -731,17 +731,17 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
       {/* Vehicle images: upload from device (mobile/PC), drag-and-drop, or paste URL */}
       <section
         className={`space-y-4 rounded-xl border-2 border-dashed transition-colors ${
-          imageDropActive ? "border-primary bg-primary/5 dark:bg-primary/10" : "border-neutral-200 dark:border-neutral-700"
+          imageDropActive ? "border-primary bg-primary/5 dark:bg-primary/10" : "border-border"
         }`}
         onDragOver={handleImageDragOver}
         onDragLeave={handleImageDragLeave}
         onDrop={handleImageDrop}
       >
         <div className="p-4 sm:p-6 space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Vehicle images
         </h3>
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-muted">
           Upload from your device (camera or gallery on mobile, file picker on PC), drag and drop images here, or paste an image URL below. Drag thumbnails to change order.
         </p>
         <div className="flex flex-wrap items-center gap-3">
@@ -758,7 +758,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={imageUploading}
-            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 disabled:opacity-50"
+            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover disabled:opacity-50"
           >
             {imageUploading
               ? imageUploadProgress
@@ -769,13 +769,13 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
         </div>
         {imageUploading && imageUploadProgress && imageUploadProgress.total > 1 && (
           <div className="flex items-center gap-2">
-            <div className="h-1.5 flex-1 max-w-xs rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden">
+            <div className="h-1.5 flex-1 max-w-xs rounded-full bg-surface overflow-hidden">
               <div
-                className="h-full bg-neutral-600 dark:bg-neutral-400 transition-all duration-200"
+                className="h-full bg-primary transition-all duration-200"
                 style={{ width: `${(100 * imageUploadProgress.current) / imageUploadProgress.total}%` }}
               />
             </div>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="text-xs text-muted">
               {imageUploadProgress.current} of {imageUploadProgress.total}
             </span>
           </div>
@@ -795,7 +795,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           <button
             type="button"
             onClick={addImageUrl}
-            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+            className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover"
           >
             Add URL
           </button>
@@ -823,13 +823,13 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
                   imageReorderDragIndex === i
                     ? "opacity-90 scale-110 shadow-xl z-20 border-primary/50"
                     : imageReorderDropTargetIndex === i && imageReorderDragIndex !== null
-                      ? "border-primary ring-2 ring-primary/40 ring-offset-2 ring-offset-white dark:ring-offset-neutral-900 z-10"
+                      ? "border-primary ring-2 ring-primary/40 ring-offset-2 ring-offset-background z-10"
                       : imageJustMovedIndex === i
                         ? "image-just-moved"
                         : "border-transparent"
                 }`}
               >
-                <div className="relative w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800 pointer-events-none">
+                <div className="relative w-24 h-24 rounded-lg border border-border overflow-hidden bg-surface pointer-events-none">
                   <Image src={url} alt="" fill sizes="96px" className="object-cover" draggable={false} />
                 </div>
                 <button
@@ -851,7 +851,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Basics */}
       <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Basics
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -869,7 +869,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
               />
               {makeDropdownOpen && filteredMakes.length > 0 && (
                 <ul
-                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-border bg-surface shadow-lg"
                   role="listbox"
                 >
                   {filteredMakes.map((make, i) => (
@@ -879,8 +879,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
                       aria-selected={i === Math.min(highlightedMakeIndex, filteredMakes.length - 1)}
                       className={`cursor-pointer px-3 py-2 text-sm ${
                         i === Math.min(highlightedMakeIndex, filteredMakes.length - 1)
-                          ? "bg-neutral-200 dark:bg-neutral-600"
-                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                          ? "bg-surface-hover"
+                          : "bg-surface hover:bg-surface-hover"
                       }`}
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -909,7 +909,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
               />
               {modelDropdownOpen && suggestedModels.length > 0 && (
                 <ul
-                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-border bg-surface shadow-lg"
                   role="listbox"
                 >
                   {suggestedModels.map((model, i) => (
@@ -919,8 +919,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
                       aria-selected={i === Math.min(highlightedModelIndex, suggestedModels.length - 1)}
                       className={`cursor-pointer px-3 py-2 text-sm ${
                         i === Math.min(highlightedModelIndex, suggestedModels.length - 1)
-                          ? "bg-neutral-200 dark:bg-neutral-600"
-                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                          ? "bg-surface-hover"
+                          : "bg-surface hover:bg-surface-hover"
                       }`}
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -952,7 +952,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
               />
               {yearDropdownOpen && filteredYears.length > 0 && (
                 <ul
-                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg"
+                  className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-border bg-surface shadow-lg"
                   role="listbox"
                 >
                   {filteredYears.map((y, i) => (
@@ -962,8 +962,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
                       aria-selected={i === Math.min(highlightedYearIndex, filteredYears.length - 1)}
                       className={`cursor-pointer px-3 py-2 text-sm ${
                         i === Math.min(highlightedYearIndex, filteredYears.length - 1)
-                          ? "bg-neutral-200 dark:bg-neutral-600"
-                          : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                          ? "bg-surface-hover"
+                          : "bg-surface hover:bg-surface-hover"
                       }`}
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -980,7 +980,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </Field>
           <Field label="Price">
             <div className="relative flex">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500 dark:text-neutral-400">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted">
                 $
               </span>
               <input
@@ -1085,7 +1085,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Body & interior */}
       <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Body & interior
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1132,7 +1132,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Performance */}
       <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Performance
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1201,7 +1201,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Description & features */}
       <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Details
         </h3>
         <Field label="Description">
@@ -1239,14 +1239,14 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Maintenance records - simple add form */}
       <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
           Maintenance records (optional)
         </h3>
         <MaintenanceRecordEntry onAdd={addMaintenanceRecord} />
         {(form.maintenanceRecords?.length ?? 0) > 0 && (
           <ul className="space-y-2">
             {form.maintenanceRecords!.map((rec, i) => (
-              <li key={i} className="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-600 p-3 text-sm">
+              <li key={i} className="flex items-center justify-between rounded-lg border border-border p-3 text-sm">
                 <span>{rec.date} — {rec.description} ({rec.mileage} mi)</span>
                 <button type="button" onClick={() => removeMaintenanceRecord(i)} className="text-red-600 dark:text-red-400 hover:underline">
                   Remove
@@ -1260,7 +1260,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
       <button
         type="submit"
         disabled={submitting}
-        className="rounded-lg bg-neutral-900 dark:bg-neutral-100 px-6 py-2 text-sm font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 transition-colors"
+        className="rounded-lg bg-primary px-6 py-2 text-sm font-medium text-toolbar-accent-foreground hover:opacity-90 disabled:opacity-50 transition-colors"
       >
         {submitting ? (vehicleId ? "Saving…" : "Creating…") : (vehicleId ? "Save changes" : "Create vehicle")}
       </button>
@@ -1269,7 +1269,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
         <button
           type="submit"
           disabled={submitting}
-          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-neutral-900 dark:bg-neutral-100 px-5 py-3 text-sm font-medium text-white dark:text-neutral-900 shadow-lg hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900"
+          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-toolbar-accent-foreground shadow-lg hover:opacity-90 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-background"
           aria-label={vehicleId ? "Save changes" : "Create vehicle"}
         >
           {vehicleId ? (
@@ -1339,7 +1339,7 @@ function MaintenanceRecordEntry({ onAdd }: { onAdd: (r: CreateMaintenanceRequest
         value={mileage === "" ? "" : mileage}
         onChange={handleMileageChange}
       />
-      <button type="button" onClick={handleAdd} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm">
+      <button type="button" onClick={handleAdd} className="rounded-lg border border-border bg-surface px-4 py-2 text-sm">
         Add record
       </button>
     </div>

@@ -96,7 +96,7 @@ export default function VehicleEditPage() {
   if (authLoading || (!vehicle && !error)) {
     return (
       <main className="p-8 max-w-4xl mx-auto">
-        <p className="text-neutral-500 dark:text-neutral-400">Loading…</p>
+        <p className="text-muted">Loading…</p>
       </main>
     );
   }
@@ -109,7 +109,7 @@ export default function VehicleEditPage() {
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3">
           {error}
         </div>
-        <Link href="/" className="mt-4 inline-block text-neutral-600 dark:text-neutral-400 hover:underline">← Back to inventory</Link>
+        <Link href="/" className="mt-4 inline-block text-muted hover:underline">← Back to inventory</Link>
       </main>
     );
   }
@@ -119,7 +119,7 @@ export default function VehicleEditPage() {
       <button
         type="button"
         onClick={handleBackToVehicle}
-        className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:underline transition-colors mb-6"
+        className="inline-flex items-center gap-1 text-muted hover:text-foreground hover:underline transition-colors mb-6"
       >
         ← Back to vehicle
       </button>

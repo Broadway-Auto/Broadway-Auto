@@ -122,7 +122,7 @@ export default function VehicleImageCarousel({
           <div className="flex items-center justify-center gap-1 w-full">
             {/* Spacers so center matches width of carousel when side panels are present */}
             <div className="hidden sm:block w-[18%] max-w-[140px] flex-shrink-0" aria-hidden />
-            <div className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800">
+            <div className="flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-border shadow-lg bg-surface">
               <div className="aspect-[75/64] flex items-center justify-center text-neutral-400 dark:text-neutral-500 select-none pointer-events-none">
                 No image
               </div>
@@ -142,10 +142,10 @@ export default function VehicleImageCarousel({
           <button
             type="button"
             onClick={goPrev}
-            className="absolute left-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 active:scale-95 transition-[transform,colors] -translate-x-2 md:left-2 md:translate-x-0"
+            className="absolute left-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-card/90 shadow-lg border border-border hover:bg-surface-hover active:scale-95 transition-[transform,colors] -translate-x-2 md:left-2 md:translate-x-0"
             aria-label="Previous image"
           >
-            <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-6 h-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
@@ -155,7 +155,7 @@ export default function VehicleImageCarousel({
           {/* Left: full previous image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-border opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-surface items-center justify-center"
               onClick={goPrev}
               role="button"
               tabIndex={0}
@@ -181,7 +181,7 @@ export default function VehicleImageCarousel({
 
           {/* Center: main image — sliding strip when multiple, single image otherwise; click to enlarge */}
           <div
-            className={`flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-lg bg-neutral-100 dark:bg-neutral-800 touch-pan-y ${failedIndices.has(index) ? "cursor-default" : "cursor-zoom-in"}`}
+            className={`flex-1 min-w-0 max-w-2xl rounded-2xl overflow-hidden border border-border shadow-lg bg-surface touch-pan-y ${failedIndices.has(index) ? "cursor-default" : "cursor-zoom-in"}`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onClick={handleCenterClick}
@@ -254,7 +254,7 @@ export default function VehicleImageCarousel({
           {/* Right: full next image scaled to fit */}
           {hasMultiple && (
             <div
-              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-600 opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-neutral-100 dark:bg-neutral-800 items-center justify-center"
+              className="hidden sm:flex w-[18%] max-w-[140px] overflow-hidden rounded-xl border border-border opacity-80 cursor-pointer hover:opacity-100 active:scale-[0.98] transition-[opacity,transform] bg-surface items-center justify-center"
               onClick={goNext}
               role="button"
               tabIndex={0}
@@ -284,10 +284,10 @@ export default function VehicleImageCarousel({
           <button
             type="button"
             onClick={goNext}
-            className="absolute right-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-white/90 dark:bg-neutral-800/90 shadow-lg border border-neutral-200 dark:border-neutral-600 hover:bg-white dark:hover:bg-neutral-700 active:scale-95 transition-[transform,colors] translate-x-2 md:right-2 md:translate-x-0"
+            className="absolute right-0 z-10 flex items-center justify-center w-12 h-12 rounded-full bg-card/90 shadow-lg border border-border hover:bg-surface-hover active:scale-95 transition-[transform,colors] translate-x-2 md:right-2 md:translate-x-0"
             aria-label="Next image"
           >
-            <svg className="w-6 h-6 text-neutral-700 dark:text-neutral-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-6 h-6 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
@@ -303,8 +303,8 @@ export default function VehicleImageCarousel({
               onClick={() => setIndex(i)}
               className={`rounded-full transition-all duration-200 ease-out active:scale-110 ${
                 i === index
-                  ? "bg-neutral-900 dark:bg-neutral-100 w-5 h-2"
-                  : "w-2 h-2 bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400 dark:hover:bg-neutral-500"
+                  ? "bg-primary w-5 h-2"
+                  : "w-2 h-2 bg-border hover:bg-muted"
               }`}
               aria-label={`Go to image ${i + 1}`}
             />
