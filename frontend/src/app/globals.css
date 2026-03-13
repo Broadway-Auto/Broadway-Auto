@@ -78,3 +78,12 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--font-heading);
   font-weight: 600;
 }
+
+/* Toast notification (Share / Save feedback) – fade in only, no position change */
+.toast-notification {
+  animation: toast-fade-in 0.2s ease-out;
+}
+@keyframes toast-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

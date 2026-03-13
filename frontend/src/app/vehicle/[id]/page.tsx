@@ -351,7 +351,7 @@ export default function VehicleDetailPage() {
   const { isAdmin } = useAuth();
   const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicle, setVehicle] = useState<VehicleDto | null>(null);
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -441,19 +441,26 @@ export default function VehicleDetailPage() {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title, url, text });
-        setShareFeedback("Shared!");
+        setToastMessage("Shared!");
       } catch (err) {
-        if ((err as Error).name !== "AbortError") setShareFeedback("Could not share");
+        if ((err as Error).name !== "AbortError") setToastMessage("Could not share");
       }
     } else {
       try {
         await navigator.clipboard?.writeText(url);
-        setShareFeedback("Link copied!");
+        setToastMessage("Link copied!");
       } catch {
-        setShareFeedback("Could not copy link");
+        setToastMessage("Could not copy link");
       }
     }
-    setTimeout(() => setShareFeedback(null), 2000);
+    setTimeout(() => setToastMessage(null), 2000);
+  }
+
+  function handleToggleSave() {
+    const wasFavorite = isFavorite(vehicle.id);
+    toggleFavorite(vehicle.id);
+    setToastMessage(wasFavorite ? "Removed from saved" : "Saved");
+    setTimeout(() => setToastMessage(null), 2000);
   }
 
   return (
@@ -538,7 +545,17 @@ export default function VehicleDetailPage() {
               <span className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(vehicle.price)}</span>
               <span className="text-neutral-500 dark:text-neutral-400">{formatMileage(vehicle.mileage)}</span>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3 relative">
+              {/* Toast: centered just above the buttons */}
+              {toastMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute left-1/2 bottom-full -translate-x-1/2 -translate-y-2 z-50 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg px-4 py-3 text-sm font-medium text-neutral-800 dark:text-neutral-100 toast-notification whitespace-nowrap"
+                >
+                  {toastMessage}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleShare}
@@ -548,11 +565,11 @@ export default function VehicleDetailPage() {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                 </svg>
-                {shareFeedback ?? "Share"}
+                Share
               </button>
               <button
                 type="button"
-                onClick={() => toggleFavorite(vehicle.id)}
+                onClick={handleToggleSave}
                 className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
                 aria-label={isFavorite(vehicle.id) ? "Remove from saved" : "Save to favorites"}
               >
@@ -565,7 +582,7 @@ export default function VehicleDetailPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
                 )}
-                {isFavorite(vehicle.id) ? "Saved" : "Save"}
+                Save
               </button>
               <button
                 type="button"
