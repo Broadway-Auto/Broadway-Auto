@@ -72,6 +72,11 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
 /* Headers and titles use Orbitron SemiBold */
 h1, h2, h3, h4, h5, h6,
 .font-heading {

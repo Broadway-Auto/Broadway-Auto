@@ -634,7 +634,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
-              <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all overflow-hidden">
+              <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out overflow-hidden">
                 <Link
                   href={`/vehicle/${v.id}`}
                   onMouseEnter={() => prefetchVehicle(v.id)}

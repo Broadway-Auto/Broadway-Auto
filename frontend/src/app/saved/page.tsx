@@ -109,7 +109,7 @@ export default function SavedPage() {
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {savedVehicles.map((v) => (
               <li key={v.id} className="min-h-0 flex">
-                <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 overflow-hidden shadow-sm">
+                <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 overflow-hidden shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
                   <Link
                     href={`/vehicle/${v.id}`}
                     onMouseEnter={() => prefetchVehicle(v.id)}
