@@ -452,7 +452,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           role="presentation"
         >
           <div
-            className={`flex flex-col rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg overflow-hidden transition-[width] duration-200 ease-out ${
+            className={`flex flex-col rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg overflow-hidden transition-[width,box-shadow] duration-400 ease-in-out ${
               toolbarExpanded ? "w-auto" : "w-12"
             }`}
             onMouseEnter={() => setToolbarHover(true)}
@@ -462,8 +462,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <button
               type="button"
               onClick={() => setFiltersOpen((o) => !o)}
-              className={`inline-flex items-center gap-2 rounded-t-xl py-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
+              className={`inline-flex items-center rounded-t-xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+                toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
               } ${
                 filtersOpen
                   ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
@@ -481,14 +481,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                 </svg>
               )}
-              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Filters</span>
+              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Filters</span>
             </button>
             <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
             <button
               type="button"
               onClick={handleToggleImages}
-              className={`inline-flex items-center gap-2 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap ${
-                toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
+              className={`inline-flex items-center py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+                toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
               }`}
               aria-pressed={showImages}
               aria-label={showImages ? "Hide images (list only)" : "Show images"}
@@ -503,22 +503,22 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.997 0 9.6.722 13.5 2.252-1.968 1.928-3.96 3.09-6.191 4.241M6.228 6.228 3 3m3.228 3.228 3.228 3.228m3.228 3.228 3.228 3.228M3 3l3.228 3.228m12.772 0L21 21M3 21 21 3" />
                 </svg>
               )}
-              <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Images</span>
+              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Images</span>
             </button>
             {showAddLink && isAdmin && (
               <>
                 <div className="h-px bg-neutral-200 dark:bg-neutral-700" aria-hidden />
                 <Link
                   href="/create"
-                  className={`inline-flex items-center gap-2 py-3 text-sm font-medium transition-colors whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover ${
-                    toolbarExpanded ? "justify-start px-4" : "justify-center px-3"
+                  className={`inline-flex items-center py-3 text-sm font-medium whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-in-out ${
+                    toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
                   }`}
                   aria-label="Add Vehicle"
                 >
                   <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
-                  <span className={toolbarExpanded ? "" : "w-0 opacity-0 overflow-hidden"}>Add Vehicle</span>
+                  <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-in-out ${toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"}`}>Add Vehicle</span>
                 </Link>
               </>
             )}
@@ -526,21 +526,20 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <button
               type="button"
               onClick={() => setToolbarPinned((p) => !p)}
-              className={`inline-flex items-center py-2 rounded-b-xl text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors ${
-                toolbarExpanded ? "justify-end px-3" : "justify-center px-3"
+              className={`inline-flex items-center justify-center py-2 rounded-b-xl px-3 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-[color,background-color,justify-content] duration-300 ease-in-out ${
+                toolbarExpanded ? "justify-end" : ""
               }`}
               aria-label={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
             >
-              <svg
-                className="w-4 h-4 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-                style={{ transform: toolbarExpanded ? "rotate(180deg)" : "none" }}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+              {toolbarExpanded ? (
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 0l-7.5 7.5 7.5 7.5" />
+                </svg>
+              ) : (
+                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5" />
+                </svg>
+              )}
             </button>
           </div>
         </div>
