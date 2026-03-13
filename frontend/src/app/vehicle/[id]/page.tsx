@@ -23,16 +23,105 @@ type ContactPopoverProps = {
 
 type ContactMethod = "Phone" | "Email" | "Text message" | "Either";
 
+function getPhoneDigits(s: string): string {
+  return (s ?? "").replace(/\D/g, "");
+}
+
+function formatUSPhone(digits: string): string {
+  const d = digits.slice(0, 10);
+  if (d.length === 0) return "";
+  if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
   const [contactMethod, setContactMethod] = useState<ContactMethod>("Either");
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    onClose();
-  };
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [phoneDisplay, setPhoneDisplay] = useState("");
 
   const showPhone = contactMethod === "Phone" || contactMethod === "Text message" || contactMethod === "Either";
   const showEmail = contactMethod === "Email" || contactMethod === "Either";
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const phoneDigits = getPhoneDigits((formData.get("phone") as string) ?? "");
+    const email = (formData.get("email") as string)?.trim() ?? "";
+    const timeframe = (formData.get("timeframe") as string)?.trim() ?? "";
+
+    const nextErrors: Record<string, string> = {};
+
+    if (showPhone && contactMethod !== "Either" && !phoneDigits) {
+      nextErrors.phone = "Phone number is required.";
+    }
+    if (showEmail && contactMethod !== "Either" && !email) {
+      nextErrors.email = "Email is required.";
+    }
+    if (contactMethod === "Either" && !phoneDigits && !email) {
+      nextErrors.contact = "Please provide at least a phone number or email.";
+    }
+    if (showPhone && phoneDigits && phoneDigits.length !== 10) {
+      nextErrors.phone = "Please enter a valid 10-digit phone number.";
+    }
+    if (showEmail && email) {
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRe.test(email)) nextErrors.email = "Please enter a valid email address.";
+    } else if (showEmail && contactMethod === "Email" && !email) {
+      nextErrors.email = "Email is required.";
+    }
+    if (!timeframe) {
+      nextErrors.timeframe = "Please select a preferred time to contact.";
+    }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    onClose();
+  };
+
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      if (field === "phone" || field === "email") delete next.contact;
+      return next;
+    });
+  };
+
+  const validatePhoneOnBlur = () => {
+    const digits = getPhoneDigits(phoneDisplay);
+    if (contactMethod !== "Either" && showPhone && !digits) {
+      setErrors((prev) => ({ ...prev, phone: "Phone number is required." }));
+      return;
+    }
+    if (showPhone && digits && digits.length !== 10) {
+      setErrors((prev) => ({ ...prev, phone: "Please enter a valid 10-digit phone number." }));
+      return;
+    }
+    clearError("phone");
+  };
+
+  const validateEmailOnBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const email = (e.target.value as string)?.trim() ?? "";
+    if (contactMethod === "Email" && !email) {
+      setErrors((prev) => ({ ...prev, email: "Email is required." }));
+      return;
+    }
+    if (email) {
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRe.test(email)) setErrors((prev) => ({ ...prev, email: "Please enter a valid email address." }));
+      else clearError("email");
+    } else {
+      clearError("email");
+    }
+  };
+
+  const validateTimeframeOnBlur = (e: React.FocusEvent<HTMLSelectElement>) => {
+    const value = (e.target.value as string)?.trim() ?? "";
+    if (!value) setErrors((prev) => ({ ...prev, timeframe: "Please select a preferred time to contact." }));
+    else clearError("timeframe");
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -69,7 +158,7 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
           </p>
           <div>
             <label htmlFor="contact-name" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Name
+              Name <span className="text-neutral-400 font-normal">(optional)</span>
             </label>
             <input
               id="contact-name"
@@ -92,52 +181,94 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
                     name="contactMethod"
                     value={method}
                     checked={contactMethod === method}
-                    onChange={() => setContactMethod(method)}
+                    onChange={() => {
+                      setContactMethod(method);
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.contact;
+                        delete next.phone;
+                        delete next.email;
+                        return next;
+                      });
+                    }}
                     className="rounded-full border-neutral-400 text-primary cursor-pointer"
                   />
                   <span className="text-sm text-neutral-700 dark:text-neutral-300">{method}</span>
                 </label>
               ))}
             </div>
+            {errors.contact && (
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{errors.contact}</p>
+            )}
           </div>
           {showPhone && (
             <div>
               <label htmlFor="contact-phone" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
                 {contactMethod === "Text message" ? "Phone number (for text)" : contactMethod === "Either" ? "Phone" : "Phone number"}
+                {contactMethod !== "Either" && <span className="text-red-500 dark:text-red-400"> *</span>}
               </label>
+              <input type="hidden" name="phone" value={getPhoneDigits(phoneDisplay)} />
               <input
                 id="contact-phone"
                 type="tel"
-                name="phone"
+                value={phoneDisplay}
+                onChange={(e) => setPhoneDisplay(formatUSPhone(getPhoneDigits(e.target.value)))}
                 autoComplete="tel"
-                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+                onFocus={() => clearError("phone")}
+                onBlur={validatePhoneOnBlur}
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
+                  errors.phone ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+                }`}
                 placeholder="(555) 123-4567"
+                inputMode="numeric"
+                maxLength={14}
+                aria-invalid={!!errors.phone}
+                aria-describedby={errors.phone ? "contact-phone-error" : undefined}
               />
+              {errors.phone && (
+                <p id="contact-phone-error" className="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{errors.phone}</p>
+              )}
             </div>
           )}
           {showEmail && (
             <div>
               <label htmlFor="contact-email" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
                 Email
+                {contactMethod !== "Either" && <span className="text-red-500 dark:text-red-400"> *</span>}
               </label>
               <input
                 id="contact-email"
                 type="email"
                 name="email"
                 autoComplete="email"
-                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+                onFocus={() => clearError("email")}
+                onBlur={validateEmailOnBlur}
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
+                  errors.email ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+                }`}
                 placeholder="you@example.com"
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? "contact-email-error" : undefined}
               />
+              {errors.email && (
+                <p id="contact-email-error" className="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{errors.email}</p>
+              )}
             </div>
           )}
           <div>
             <label htmlFor="contact-timeframe" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-              Best time to contact
+              Best time to contact <span className="text-red-500 dark:text-red-400">*</span>
             </label>
             <select
               id="contact-timeframe"
               name="timeframe"
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+              onFocus={() => clearError("timeframe")}
+              onBlur={validateTimeframeOnBlur}
+              className={`w-full rounded-lg border px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-800 ${
+                errors.timeframe ? "border-red-500 dark:border-red-400" : "border-neutral-300 dark:border-neutral-600"
+              }`}
+              aria-invalid={!!errors.timeframe}
+              aria-describedby={errors.timeframe ? "contact-timeframe-error" : undefined}
             >
               <option value="">Select…</option>
               <option value="morning">Morning (8am – 12pm)</option>
@@ -146,6 +277,9 @@ function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
               <option value="asap">ASAP</option>
               <option value="any">No preference</option>
             </select>
+            {errors.timeframe && (
+              <p id="contact-timeframe-error" className="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{errors.timeframe}</p>
+            )}
           </div>
           <div>
             <label htmlFor="contact-message" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
