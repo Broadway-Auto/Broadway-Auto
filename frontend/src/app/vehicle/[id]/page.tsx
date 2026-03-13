@@ -16,6 +16,170 @@ function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
 }
 
+type ContactPopoverProps = {
+  vehicleTitle: string;
+  onClose: () => void;
+};
+
+type ContactMethod = "Phone" | "Email" | "Text message" | "Either";
+
+function ContactPopover({ vehicleTitle, onClose }: ContactPopoverProps) {
+  const [contactMethod, setContactMethod] = useState<ContactMethod>("Either");
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onClose();
+  };
+
+  const showPhone = contactMethod === "Phone" || contactMethod === "Text message" || contactMethod === "Either";
+  const showEmail = contactMethod === "Email" || contactMethod === "Either";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/50 dark:bg-black/60 backdrop-blur-sm"
+        aria-label="Close"
+      />
+      <div
+        className="relative w-full max-w-md rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contact-title"
+      >
+        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 px-4 py-3">
+          <h2 id="contact-title" className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+            Contact us
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            aria-label="Close"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            About: <span className="font-medium text-neutral-700 dark:text-neutral-300">{vehicleTitle}</span>
+          </p>
+          <div>
+            <label htmlFor="contact-name" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Name
+            </label>
+            <input
+              id="contact-name"
+              type="text"
+              name="name"
+              autoComplete="name"
+              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+              placeholder="Your name"
+            />
+          </div>
+          <div>
+            <label className="mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Preferred contact method
+            </label>
+            <div className="flex flex-wrap gap-3">
+              {(["Phone", "Email", "Text message", "Either"] as const).map((method) => (
+                <label key={method} className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="contactMethod"
+                    value={method}
+                    checked={contactMethod === method}
+                    onChange={() => setContactMethod(method)}
+                    className="rounded-full border-neutral-400 text-primary cursor-pointer"
+                  />
+                  <span className="text-sm text-neutral-700 dark:text-neutral-300">{method}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          {showPhone && (
+            <div>
+              <label htmlFor="contact-phone" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                {contactMethod === "Text message" ? "Phone number (for text)" : contactMethod === "Either" ? "Phone" : "Phone number"}
+              </label>
+              <input
+                id="contact-phone"
+                type="tel"
+                name="phone"
+                autoComplete="tel"
+                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+                placeholder="(555) 123-4567"
+              />
+            </div>
+          )}
+          {showEmail && (
+            <div>
+              <label htmlFor="contact-email" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                Email
+              </label>
+              <input
+                id="contact-email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+                placeholder="you@example.com"
+              />
+            </div>
+          )}
+          <div>
+            <label htmlFor="contact-timeframe" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Best time to contact
+            </label>
+            <select
+              id="contact-timeframe"
+              name="timeframe"
+              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100"
+            >
+              <option value="">Select…</option>
+              <option value="morning">Morning (8am – 12pm)</option>
+              <option value="afternoon">Afternoon (12pm – 5pm)</option>
+              <option value="evening">Evening (5pm – 8pm)</option>
+              <option value="asap">ASAP</option>
+              <option value="any">No preference</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="contact-message" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Message <span className="text-neutral-400 font-normal">(optional)</span>
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={3}
+              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 resize-none"
+              placeholder="Any questions or notes…"
+            />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-2.5 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="flex-1 rounded-lg bg-primary text-white px-3 py-2.5 text-sm font-medium hover:opacity-90 transition-opacity"
+            >
+              Send request
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function VehicleDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -26,14 +190,17 @@ export default function VehicleDetailPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const handleEscape = useCallback(() => {
-    if (lightboxOpen) {
+    if (contactOpen) {
+      setContactOpen(false);
+    } else if (lightboxOpen) {
       setLightboxOpen(false);
     } else {
       router.push("/");
     }
-  }, [lightboxOpen, router]);
+  }, [contactOpen, lightboxOpen, router]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -42,6 +209,14 @@ export default function VehicleDetailPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleEscape]);
+
+  useEffect(() => {
+    if (contactOpen) document.body.style.overflow = "hidden";
+    else document.body.style.overflow = "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [contactOpen]);
 
   useEffect(() => {
     if (!id) return; 
@@ -176,7 +351,27 @@ export default function VehicleDetailPage() {
               <span className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(vehicle.price)}</span>
               <span className="text-neutral-500 dark:text-neutral-400">{formatMileage(vehicle.mileage)}</span>
             </div>
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setContactOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary text-white px-4 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Contact me about this vehicle
+              </button>
+            </div>
           </section>
+
+          {/* Contact me popover */}
+          {contactOpen && (
+            <ContactPopover
+              vehicleTitle={title}
+              onClose={() => setContactOpen(false)}
+            />
+          )}
 
           {/* Specifications */}
           {specItems.length > 0 && (
