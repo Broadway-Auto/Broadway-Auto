@@ -87,3 +87,13 @@ h1, h2, h3, h4, h5, h6,
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Image reorder: brief highlight after drop to show new position */
+.image-just-moved {
+  animation: image-just-moved 0.45s ease-out;
+}
+@keyframes image-just-moved {
+  0% { box-shadow: 0 0 0 0 var(--primary); }
+  40% { box-shadow: 0 0 0 6px var(--primary); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}

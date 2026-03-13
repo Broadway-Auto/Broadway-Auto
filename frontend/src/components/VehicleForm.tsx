@@ -145,6 +145,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
   const [imageDropActive, setImageDropActive] = useState(false);
   const [imageReorderDragIndex, setImageReorderDragIndex] = useState<number | null>(null);
+  const [imageReorderDropTargetIndex, setImageReorderDropTargetIndex] = useState<number | null>(null);
+  const [imageJustMovedIndex, setImageJustMovedIndex] = useState<number | null>(null);
   const [makeDropdownOpen, setMakeDropdownOpen] = useState(false);
   const [highlightedMakeIndex, setHighlightedMakeIndex] = useState(0);
   const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
@@ -547,21 +549,24 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
   function handleImageReorderDragEnd() {
     setImageReorderDragIndex(null);
+    setImageReorderDropTargetIndex(null);
     if (typeof document !== "undefined") {
       document.body.style.cursor = "";
     }
   }
 
-  function handleImageReorderDragOver(e: React.DragEvent, _dropIndex: number) {
+  function handleImageReorderDragOver(e: React.DragEvent, dropIndex: number) {
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "move";
+    setImageReorderDropTargetIndex(dropIndex);
   }
 
   function handleImageReorderDrop(e: React.DragEvent, dropIndex: number) {
     e.preventDefault();
     e.stopPropagation();
     const raw = e.dataTransfer.getData(IMAGE_REORDER_TYPE);
+    setImageReorderDropTargetIndex(null);
     if (raw === "") return;
     const dragIndex = parseInt(raw, 10);
     if (Number.isNaN(dragIndex) || dragIndex === dropIndex) {
@@ -573,6 +578,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
     urls.splice(dropIndex, 0, removed);
     update("imageUrls", urls);
     setImageReorderDragIndex(null);
+    setImageJustMovedIndex(dropIndex);
+    setTimeout(() => setImageJustMovedIndex(null), 450);
   }
 
   async function processImageFiles(files: File[]) {
@@ -794,7 +801,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </button>
         </div>
         {form.imageUrls && form.imageUrls.length > 0 && (
-          <ul className="flex flex-wrap gap-3">
+          <ul
+            className="flex flex-wrap gap-3"
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setImageReorderDropTargetIndex(null);
+            }}
+          >
             {form.imageUrls.map((url, i) => (
               <li
                 key={url}
@@ -807,8 +819,14 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
                 onDragEnd={handleImageReorderDragEnd}
                 onDragOver={(e) => handleImageReorderDragOver(e, i)}
                 onDrop={(e) => handleImageReorderDrop(e, i)}
-                className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 border-transparent transition-opacity ${
-                  imageReorderDragIndex === i ? "opacity-50" : ""
+                className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 transition-all duration-200 ease-out ${
+                  imageReorderDragIndex === i
+                    ? "opacity-90 scale-110 shadow-xl z-20 border-primary/50"
+                    : imageReorderDropTargetIndex === i && imageReorderDragIndex !== null
+                      ? "border-primary ring-2 ring-primary/40 ring-offset-2 ring-offset-white dark:ring-offset-neutral-900 z-10"
+                      : imageJustMovedIndex === i
+                        ? "image-just-moved"
+                        : "border-transparent"
                 }`}
               >
                 <div className="relative w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800 pointer-events-none">
