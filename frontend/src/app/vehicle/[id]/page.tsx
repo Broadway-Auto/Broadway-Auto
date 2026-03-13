@@ -4,7 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { VehicleDto } from "../../../models/Vehicle";
-import { getVehicle, deleteVehicle } from "../../../lib/vehicleApi";
+import { CreateVehicleRequest } from "../../../models/CreateVehicleRequest";
+import { getVehicle, deleteVehicle, updateVehicle } from "../../../lib/vehicleApi";
 import { submitContactInquiry } from "../../../lib/contactApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
 import { useAuth } from "../../../components/AuthProvider";
@@ -16,6 +17,38 @@ function formatPrice(n: number) {
 
 function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
+}
+
+function vehicleToRequest(v: VehicleDto): CreateVehicleRequest {
+  return {
+    make: v.make ?? "",
+    model: v.model ?? "",
+    year: v.year ?? 0,
+    price: v.price ?? 0,
+    mileage: v.mileage ?? 0,
+    transmission: v.transmission ?? "",
+    fuelType: v.fuelType ?? "",
+    title: v.title ?? "",
+    engine: v.engine ?? "",
+    drive: v.drive ?? "",
+    vin: v.vin ?? "",
+    exterior: v.exterior ?? "",
+    interior: v.interior ?? "",
+    doors: v.doors ?? 0,
+    seats: v.seats ?? 0,
+    mpgCity: v.mpgCity ?? 0,
+    mpgHighway: v.mpgHighway ?? 0,
+    mpgCombined: v.mpgCombined ?? 0,
+    horsepower: v.horsepower ?? 0,
+    torque: v.torque ?? 0,
+    cylinders: v.cylinders ?? 0,
+    stockNumber: v.stockNumber ?? 0,
+    description: v.description ?? "",
+    comments: v.comments ?? "",
+    features: v.features ?? [],
+    imageUrls: v.imageUrls ?? [],
+    maintenanceRecords: (v.maintenanceRecords ?? []).map((r) => ({ date: r.date, description: r.description, mileage: r.mileage })),
+  };
 }
 
 type ContactPopoverProps = {
@@ -357,16 +390,15 @@ export default function VehicleDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [editingSection, setEditingSection] = useState<null | "specs" | "performance" | "description" | "features" | "maintenance" | "comments">(null);
+  const [sectionSaving, setSectionSaving] = useState(false);
 
   const handleEscape = useCallback(() => {
-    if (contactOpen) {
-      setContactOpen(false);
-    } else if (lightboxOpen) {
-      setLightboxOpen(false);
-    } else {
-      router.push("/");
-    }
-  }, [contactOpen, lightboxOpen, router]);
+    if (editingSection) setEditingSection(null);
+    else if (contactOpen) setContactOpen(false);
+    else if (lightboxOpen) setLightboxOpen(false);
+    else router.push("/");
+  }, [editingSection, contactOpen, lightboxOpen, router]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -461,6 +493,24 @@ export default function VehicleDetailPage() {
     toggleFavorite(vehicle.id);
     setToastMessage(wasFavorite ? "Removed from saved" : "Saved");
     setTimeout(() => setToastMessage(null), 2000);
+  }
+
+  async function saveSectionUpdate(partial: Partial<CreateVehicleRequest>) {
+    if (!vehicle) return;
+    setSectionSaving(true);
+    try {
+      const req: CreateVehicleRequest = { ...vehicleToRequest(vehicle), ...partial };
+      const updated = await updateVehicle(vehicle.id, req);
+      setVehicle(updated);
+      setEditingSection(null);
+      setToastMessage("Saved");
+      setTimeout(() => setToastMessage(null), 2000);
+    } catch (e) {
+      setToastMessage(e instanceof Error ? e.message : "Failed to save");
+      setTimeout(() => setToastMessage(null), 3000);
+    } finally {
+      setSectionSaving(false);
+    }
   }
 
   return (
@@ -607,9 +657,49 @@ export default function VehicleDetailPage() {
           )}
 
           {/* Specifications */}
-          {specItems.length > 0 && (
-            <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200 mb-4">Specifications</h2>
+          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Specifications</h2>
+              {isAdmin && editingSection !== "specs" && (
+                <button type="button" onClick={() => setEditingSection("specs")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit specifications">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "specs" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = e.currentTarget;
+                  saveSectionUpdate({
+                    engine: (f.querySelector("[name=engine]") as HTMLInputElement)?.value ?? "",
+                    drive: (f.querySelector("[name=drive]") as HTMLInputElement)?.value ?? "",
+                    transmission: (f.querySelector("[name=transmission]") as HTMLInputElement)?.value ?? "",
+                    fuelType: (f.querySelector("[name=fuelType]") as HTMLInputElement)?.value ?? "",
+                    title: (f.querySelector("[name=title]") as HTMLInputElement)?.value ?? "",
+                    doors: parseInt((f.querySelector("[name=doors]") as HTMLInputElement)?.value ?? "0", 10) || 0,
+                    seats: parseInt((f.querySelector("[name=seats]") as HTMLInputElement)?.value ?? "0", 10) || 0,
+                    exterior: (f.querySelector("[name=exterior]") as HTMLInputElement)?.value ?? "",
+                    interior: (f.querySelector("[name=interior]") as HTMLInputElement)?.value ?? "",
+                    vin: (f.querySelector("[name=vin]") as HTMLInputElement)?.value ?? "",
+                    stockNumber: parseInt((f.querySelector("[name=stockNumber]") as HTMLInputElement)?.value ?? "0", 10) || 0,
+                  });
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"
+              >
+                {(["engine", "drive", "transmission", "fuelType", "title", "doors", "seats", "exterior", "interior", "vin", "stockNumber"] as const).map((key) => (
+                  <label key={key} className="flex flex-col gap-1">
+                    <span className="text-neutral-500 dark:text-neutral-400">{key === "stockNumber" ? "Stock #" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    <input type={key === "doors" || key === "seats" || key === "stockNumber" ? "number" : "text"} name={key} defaultValue={vehicle[key] ?? ""} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                  </label>
+                ))}
+                <div className="sm:col-span-2 flex gap-2 pt-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                </div>
+              </form>
+            ) : specItems.length > 0 ? (
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {specItems.map(({ label, value }) => (
                   <div key={label} className="flex justify-between sm:block gap-2">
@@ -618,13 +708,44 @@ export default function VehicleDetailPage() {
                   </div>
                 ))}
               </dl>
-            </section>
-          )}
+            ) : (
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No specifications.</p>
+            )}
+          </section>
 
           {/* Performance */}
-          {perfItems.length > 0 && (
-            <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200 mb-4">Performance</h2>
+          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Performance</h2>
+              {isAdmin && editingSection !== "performance" && (
+                <button type="button" onClick={() => setEditingSection("performance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit performance">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "performance" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = e.currentTarget;
+                  const num = (name: string) => parseInt((f.querySelector(`[name=${name}]`) as HTMLInputElement)?.value ?? "0", 10) || 0;
+                  saveSectionUpdate({ mpgCity: num("mpgCity"), mpgHighway: num("mpgHighway"), mpgCombined: num("mpgCombined"), horsepower: num("horsepower"), torque: num("torque"), cylinders: num("cylinders") });
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"
+              >
+                {(["mpgCity", "mpgHighway", "mpgCombined", "horsepower", "torque", "cylinders"] as const).map((key) => (
+                  <label key={key} className="flex flex-col gap-1">
+                    <span className="text-neutral-500 dark:text-neutral-400">{key === "mpgCity" ? "MPG city" : key === "mpgHighway" ? "MPG highway" : key === "mpgCombined" ? "MPG combined" : key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    <input type="number" name={key} defaultValue={vehicle[key] ?? ""} min={0} className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                  </label>
+                ))}
+                <div className="sm:col-span-2 flex gap-2 pt-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                </div>
+              </form>
+            ) : perfItems.length > 0 ? (
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {perfItems.map(({ label, value }) => (
                   <div key={label} className="flex justify-between sm:block gap-2">
@@ -633,33 +754,121 @@ export default function VehicleDetailPage() {
                   </div>
                 ))}
               </dl>
-            </section>
-          )}
+            ) : (
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No performance data.</p>
+            )}
+          </section>
 
           {/* Description */}
-          {vehicle.description && (
-            <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200 mb-3">Description</h2>
+          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Description</h2>
+              {isAdmin && editingSection !== "description" && (
+                <button type="button" onClick={() => setEditingSection("description")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit description">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "description" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = (e.currentTarget.querySelector("[name=description]") as HTMLTextAreaElement)?.value ?? "";
+                  saveSectionUpdate({ description: val });
+                }}
+              >
+                <textarea name="description" rows={6} defaultValue={vehicle.description ?? ""} className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm" placeholder="Vehicle description…" />
+                <div className="flex gap-2 mt-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                </div>
+              </form>
+            ) : vehicle.description ? (
               <p className="text-neutral-700 dark:text-neutral-300 text-sm whitespace-pre-wrap leading-relaxed">{vehicle.description}</p>
-            </section>
-          )}
+            ) : (
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No description.</p>
+            )}
+          </section>
 
           {/* Features */}
-          {vehicle.features && vehicle.features.length > 0 && (
-            <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200 mb-3">Features</h2>
+          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Features</h2>
+              {isAdmin && editingSection !== "features" && (
+                <button type="button" onClick={() => setEditingSection("features")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit features">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "features" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = (e.currentTarget.querySelector("[name=features]") as HTMLTextAreaElement)?.value ?? "";
+                  const features = val.split("\n").map((s) => s.trim()).filter(Boolean);
+                  saveSectionUpdate({ features });
+                }}
+              >
+                <textarea name="features" rows={5} defaultValue={(vehicle.features ?? []).join("\n")} className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-3 py-2 text-sm" placeholder="One feature per line" />
+                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">One feature per line.</p>
+                <div className="flex gap-2 mt-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                </div>
+              </form>
+            ) : vehicle.features && vehicle.features.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
                 {vehicle.features.map((f, i) => (
                   <li key={i} className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-3 py-1.5 text-sm text-neutral-800 dark:text-neutral-200">{f}</li>
                 ))}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No features listed.</p>
+            )}
+          </section>
 
           {/* Maintenance records */}
-          {vehicle.maintenanceRecords && vehicle.maintenanceRecords.length > 0 && (
-            <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
-              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200 mb-3">Maintenance records</h2>
+          <section className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/50 p-6">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Maintenance records</h2>
+              {isAdmin && editingSection !== "maintenance" && (
+                <button type="button" onClick={() => setEditingSection("maintenance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800" aria-label="Edit maintenance records">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "maintenance" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = e.currentTarget;
+                  const rows = f.querySelectorAll("[data-maintenance-row]");
+                  const maintenanceRecords = Array.from(rows).map((row) => {
+                    const date = (row.querySelector("[name=date]") as HTMLInputElement)?.value ?? "";
+                    const description = (row.querySelector("[name=desc]") as HTMLInputElement)?.value ?? "";
+                    const mileage = parseInt((row.querySelector("[name=mileage]") as HTMLInputElement)?.value ?? "0", 10) || 0;
+                    return { date, description, mileage };
+                  }).filter((r) => r.date || r.description || r.mileage);
+                  saveSectionUpdate({ maintenanceRecords });
+                }}
+                className="space-y-3"
+              >
+                {((vehicle.maintenanceRecords ?? []).length > 0 ? vehicle.maintenanceRecords! : [{ date: "", description: "", mileage: 0 }]).map((rec, i) => (
+                  <div key={i} data-maintenance-row className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg border border-neutral-200 dark:border-neutral-600 p-3 text-sm">
+                    <input type="date" name="date" defaultValue={rec.date?.toString().slice(0, 10)} className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                    <input type="text" name="desc" defaultValue={rec.description} placeholder="Description" className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5 sm:col-span-2" />
+                    <input type="number" name="mileage" defaultValue={rec.mileage || ""} min={0} placeholder="Mileage" className="rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1.5" />
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-1.5 text-sm">Cancel</button>
+                </div>
+              </form>
+            ) : vehicle.maintenanceRecords && vehicle.maintenanceRecords.length > 0 ? (
               <ul className="space-y-2">
                 {vehicle.maintenanceRecords.map((rec, i) => (
                   <li key={i} className="rounded-lg border border-neutral-200 dark:border-neutral-600 p-3 text-sm">
@@ -669,16 +878,42 @@ export default function VehicleDetailPage() {
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm">No maintenance records.</p>
+            )}
+          </section>
 
           {/* Internal comments */}
-          {vehicle.comments && (
-            <section className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-6">
-              <h2 className="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-2">Internal comments</h2>
+          <section className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-6">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h2 className="text-sm font-semibold text-amber-800 dark:text-amber-200">Internal comments</h2>
+              {isAdmin && editingSection !== "comments" && (
+                <button type="button" onClick={() => setEditingSection("comments")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/30" aria-label="Edit internal comments">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+            {editingSection === "comments" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = (e.currentTarget.querySelector("[name=comments]") as HTMLTextAreaElement)?.value ?? "";
+                  saveSectionUpdate({ comments: val });
+                }}
+              >
+                <textarea name="comments" rows={4} defaultValue={vehicle.comments ?? ""} className="w-full rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-neutral-800 px-3 py-2 text-sm text-amber-900 dark:text-amber-100" placeholder="Internal notes…" />
+                <div className="flex gap-2 mt-2">
+                  <button type="submit" disabled={sectionSaving} className="rounded-lg bg-amber-600 text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
+                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-amber-300 dark:border-amber-700 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-200">Cancel</button>
+                </div>
+              </form>
+            ) : vehicle.comments ? (
               <p className="text-sm text-amber-900 dark:text-amber-100 whitespace-pre-wrap">{vehicle.comments}</p>
-            </section>
-          )}
+            ) : (
+              <p className="text-sm text-amber-700 dark:text-amber-300">No internal comments.</p>
+            )}
+          </section>
         </div>
       </div>
     </main>
