@@ -6,6 +6,7 @@ import { getVehicles, prefetchVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
+import { useFavorites } from "./FavoritesProvider";
 
 type VehicleListProps = {
   /** When false, hides the "Add Vehicle" link (e.g. when used on the create page). When true, the link is only shown when an admin is logged in. Default true. */
@@ -106,6 +107,7 @@ function getStoredShowImages(): boolean {
 
 export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory" }: VehicleListProps) {
   const { isAdmin } = useAuth();
+  const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [showImages, setShowImages] = useState(true);
@@ -115,8 +117,44 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [toolbarHover, setToolbarHover] = useState(false);
   const [toolbarPinned, setToolbarPinned] = useState(false);
   const [toolbarTop, setToolbarTop] = useState<number | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const inventoryGridRef = useRef<HTMLUListElement>(null);
   const toolbarExpanded = toolbarHover || toolbarPinned;
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setTimeout(() => setToastMessage(null), 2000);
+  }, []);
+
+  async function handleShare(e: React.MouseEvent, v: VehicleDto) {
+    e.preventDefault();
+    e.stopPropagation();
+    const url = typeof window !== "undefined" ? `${window.location.origin}/vehicle/${v.id}` : "";
+    const text = `Check out this vehicle: ${v.year} ${v.make} ${v.model}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: `${v.year} ${v.make} ${v.model}`, url, text });
+        showToast("Shared!");
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") showToast("Could not share");
+      }
+    } else {
+      try {
+        await navigator.clipboard?.writeText(url);
+        showToast("Link copied!");
+      } catch {
+        showToast("Could not copy link");
+      }
+    }
+  }
+
+  function handleSave(e: React.MouseEvent, v: VehicleDto) {
+    e.preventDefault();
+    e.stopPropagation();
+    const wasFavorite = isFavorite(v.id);
+    toggleFavorite(v.id);
+    showToast(wasFavorite ? "Removed from saved" : "Saved");
+  }
 
   const TOOLBAR_TOP_MIN_PX = 4.5 * 16 + 8; // header + gap (8px matches left-2)
 
@@ -579,53 +617,93 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredVehicles.map((v) => (
             <li key={v.id} className="min-h-0 flex">
-              <Link
-                href={`/vehicle/${v.id}`}
-                onMouseEnter={() => prefetchVehicle(v.id)}
-                className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all"
-              >
-                {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}
-                {showImages && (
-                  <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-700 overflow-hidden relative" style={{ paddingBottom: "100%" }}>
-                    <div className="absolute inset-0">
-                      {v.imageUrls?.[0] ? (
-                        failedImageUrls.has(v.imageUrls[0]) ? (
-                          <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+              <div className="flex flex-col w-full rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-600 hover:shadow-md transition-all overflow-hidden">
+                <Link
+                  href={`/vehicle/${v.id}`}
+                  onMouseEnter={() => prefetchVehicle(v.id)}
+                  className="flex flex-col flex-1 min-h-0 p-5"
+                >
+                  {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}
+                  {showImages && (
+                    <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-700 overflow-hidden relative" style={{ paddingBottom: "100%" }}>
+                      <div className="absolute inset-0">
+                        {v.imageUrls?.[0] ? (
+                          failedImageUrls.has(v.imageUrls[0]) ? (
+                            <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                          ) : (
+                            <img
+                              src={toSameOriginImageUrl(v.imageUrls[0])}
+                              alt={`${v.year} ${v.make} ${v.model}`}
+                              className="w-full h-full object-cover object-center block"
+                              loading="eager"
+                              decoding="async"
+                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(v.imageUrls![0]))}
+                            />
+                          )
                         ) : (
-                          <img
-                            src={toSameOriginImageUrl(v.imageUrls[0])}
-                            alt={`${v.year} ${v.make} ${v.model}`}
-                            className="w-full h-full object-cover object-center block"
-                            loading="eager"
-                            decoding="async"
-                            onError={() => setFailedImageUrls((prev) => new Set(prev).add(v.imageUrls![0]))}
-                          />
-                        )
-                      ) : (
-                        <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
-                      )}
+                          <span className="flex items-center justify-center w-full h-full text-neutral-400 dark:text-neutral-500 text-sm">No image</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex flex-col flex-1 min-h-0">
+                    <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg line-clamp-2">
+                      {v.year} {v.make} {v.model}
+                    </h3>
+                    <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm line-clamp-1">
+                      {[v.transmission, v.fuelType, v.drive].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                    {v.engine && (
+                      <p className="mt-0.5 text-neutral-500 dark:text-neutral-500 text-xs line-clamp-1">{v.engine}</p>
+                    )}
+                    <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
+                      <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
+                      <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
                     </div>
                   </div>
-                )}
-                <div className="flex flex-col flex-1 min-h-0">
-                  <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-lg line-clamp-2">
-                    {v.year} {v.make} {v.model}
-                  </h3>
-                  <p className="mt-1 text-neutral-600 dark:text-neutral-400 text-sm line-clamp-1">
-                    {[v.transmission, v.fuelType, v.drive].filter(Boolean).join(" · ") || "—"}
-                  </p>
-                  {v.engine && (
-                    <p className="mt-0.5 text-neutral-500 dark:text-neutral-500 text-xs line-clamp-1">{v.engine}</p>
-                  )}
-                  <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatPrice(v.price)}</span>
-                    <span className="text-neutral-500 dark:text-neutral-400 text-sm">{formatMileage(v.mileage)}</span>
-                  </div>
+                </Link>
+                <div className="flex items-center gap-1 px-3 py-2 border-t border-neutral-200 dark:border-neutral-700">
+                  <button
+                    type="button"
+                    onClick={(e) => handleShare(e, v)}
+                    className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                    aria-label="Share this listing"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSave(e, v)}
+                    className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                    aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
+                  >
+                    {isFavorite(v.id) ? (
+                      <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                      </svg>
+                    )}
+                  </button>
                 </div>
-              </Link>
+              </div>
             </li>
           ))}
           </ul>
+          {/* Toast for list Share / Save */}
+          {toastMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg px-4 py-3 text-sm font-medium text-neutral-800 dark:text-neutral-100 toast-notification"
+            >
+              {toastMessage}
+            </div>
+          )}
         </>
       )}
       </div>
