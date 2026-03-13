@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { VehicleDto } from "../../models/Vehicle";
 import { getVehicles, prefetchVehicle } from "../../lib/vehicleApi";
@@ -20,6 +20,35 @@ export default function SavedPage() {
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setTimeout(() => setToastMessage(null), 2000);
+  }, []);
+
+  async function handleShare(e: React.MouseEvent, v: VehicleDto) {
+    e.preventDefault();
+    e.stopPropagation();
+    const url = typeof window !== "undefined" ? `${window.location.origin}/vehicle/${v.id}` : "";
+    const title = `${v.year} ${v.make} ${v.model}`;
+    const text = `Check out this vehicle: ${title}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, url, text });
+        showToast("Shared!");
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") showToast("Could not share");
+      }
+    } else {
+      try {
+        await navigator.clipboard?.writeText(url);
+        showToast("Link copied!");
+      } catch {
+        showToast("Could not copy link");
+      }
+    }
+  }
 
   useEffect(() => {
     getVehicles()
@@ -118,7 +147,18 @@ export default function SavedPage() {
                       </div>
                     </div>
                   </Link>
-                  <div className="border-t border-neutral-200 dark:border-neutral-700 px-4 py-2 flex justify-end">
+                  <div className="border-t border-neutral-200 dark:border-neutral-700 px-4 py-2 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => handleShare(e, v)}
+                      className="inline-flex items-center gap-1.5 text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
+                      aria-label="Share this listing"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                      </svg>
+                      Share
+                    </button>
                     <button
                       type="button"
                       onClick={() => removeFavorite(v.id)}
@@ -132,6 +172,15 @@ export default function SavedPage() {
               </li>
             ))}
           </ul>
+          {toastMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg px-4 py-3 text-sm font-medium text-neutral-800 dark:text-neutral-100 toast-notification"
+            >
+              {toastMessage}
+            </div>
+          )}
         </>
       )}
     </main>
