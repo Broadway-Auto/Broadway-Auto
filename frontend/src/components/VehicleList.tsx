@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { VehicleDto } from "../models/Vehicle";
-import { getVehicles, prefetchVehicle } from "../lib/vehicleApi";
+import { getVehicles, prefetchVehicle, deleteVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
@@ -118,6 +118,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [toolbarPinned, setToolbarPinned] = useState(false);
   const [toolbarTop, setToolbarTop] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const inventoryGridRef = useRef<HTMLUListElement>(null);
   const toolbarExpanded = toolbarHover || toolbarPinned;
 
@@ -154,6 +155,22 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     const wasFavorite = isFavorite(v.id);
     toggleFavorite(v.id);
     showToast(wasFavorite ? "Removed from saved" : "Saved");
+  }
+
+  async function handleDelete(e: React.MouseEvent, v: VehicleDto) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!confirm(`Remove ${v.year} ${v.make} ${v.model} from inventory?`)) return;
+    setDeletingId(v.id);
+    try {
+      await deleteVehicle(v.id);
+      setVehicles((prev) => prev.filter((x) => x.id !== v.id));
+      showToast("Vehicle removed");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   const TOOLBAR_TOP_MIN_PX = 4.5 * 16 + 8; // header + gap (8px matches left-2)
@@ -662,33 +679,60 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     </div>
                   </div>
                 </Link>
-                <div className="flex items-center gap-1 px-3 py-2 border-t border-neutral-200 dark:border-neutral-700">
-                  <button
-                    type="button"
-                    onClick={(e) => handleShare(e, v)}
-                    className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
-                    aria-label="Share this listing"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleSave(e, v)}
-                    className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
-                    aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
-                  >
-                    {isFavorite(v.id) ? (
-                      <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-                      </svg>
-                    ) : (
+                <div className="flex items-center justify-between gap-1 px-3 py-2 border-t border-neutral-200 dark:border-neutral-700">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => handleShare(e, v)}
+                      className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                      aria-label="Share this listing"
+                    >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                       </svg>
-                    )}
-                  </button>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleSave(e, v)}
+                      className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                      aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
+                    >
+                      {isFavorite(v.id) ? (
+                        <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1">
+                      <Link
+                        href={`/vehicle/${v.id}/edit`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="p-2 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                        aria-label="Edit this vehicle"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(e, v)}
+                        disabled={deletingId === v.id}
+                        className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label="Delete this vehicle"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>
