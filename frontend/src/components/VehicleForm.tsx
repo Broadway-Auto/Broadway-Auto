@@ -143,6 +143,8 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
   const [imageUploading, setImageUploading] = useState(false);
   const [imageUploadProgress, setImageUploadProgress] = useState<{ current: number; total: number } | null>(null);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const [imageDropActive, setImageDropActive] = useState(false);
+  const [imageReorderDragIndex, setImageReorderDragIndex] = useState<number | null>(null);
   const [makeDropdownOpen, setMakeDropdownOpen] = useState(false);
   const [highlightedMakeIndex, setHighlightedMakeIndex] = useState(0);
   const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
@@ -533,14 +535,53 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
     update("imageUrls", next);
   }
 
-  async function handleImageFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files?.length) return;
+  const IMAGE_REORDER_TYPE = "application/x-vehicle-image-index";
+
+  function handleImageReorderDragStart(index: number) {
+    setImageReorderDragIndex(index);
+    // Set both so we can detect in drop and avoid section file-drop handling
+    if (typeof document !== "undefined") {
+      document.body.style.cursor = "grabbing";
+    }
+  }
+
+  function handleImageReorderDragEnd() {
+    setImageReorderDragIndex(null);
+    if (typeof document !== "undefined") {
+      document.body.style.cursor = "";
+    }
+  }
+
+  function handleImageReorderDragOver(e: React.DragEvent, _dropIndex: number) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+  }
+
+  function handleImageReorderDrop(e: React.DragEvent, dropIndex: number) {
+    e.preventDefault();
+    e.stopPropagation();
+    const raw = e.dataTransfer.getData(IMAGE_REORDER_TYPE);
+    if (raw === "") return;
+    const dragIndex = parseInt(raw, 10);
+    if (Number.isNaN(dragIndex) || dragIndex === dropIndex) {
+      setImageReorderDragIndex(null);
+      return;
+    }
+    const urls = [...(form.imageUrls ?? [])];
+    const [removed] = urls.splice(dragIndex, 1);
+    urls.splice(dropIndex, 0, removed);
+    update("imageUrls", urls);
+    setImageReorderDragIndex(null);
+  }
+
+  async function processImageFiles(files: File[]) {
+    if (!files.length) return;
     setImageUploadError(null);
     setImageUploading(true);
     setImageUploadProgress(null);
     try {
-      const urls = await uploadVehicleImages(Array.from(files), (current, total) => {
+      const urls = await uploadVehicleImages(files, (current, total) => {
         setImageUploadProgress({ current, total });
       });
       update("imageUrls", [...(form.imageUrls ?? []), ...urls]);
@@ -549,9 +590,50 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
     } finally {
       setImageUploading(false);
       setImageUploadProgress(null);
-      e.target.value = "";
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
+  }
+
+  async function handleImageFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files?.length) return;
+    await processImageFiles(Array.from(files));
+    e.target.value = "";
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleImageDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setImageDropActive(false);
+    if (imageUploading) return;
+    const items = e.dataTransfer?.items;
+    const files: File[] = [];
+    if (items) {
+      for (let i = 0; i < items.length; i++) {
+        const entry = items[i];
+        if (entry.kind === "file") {
+          const file = entry.getAsFile();
+          if (file && file.type.startsWith("image/")) files.push(file);
+        }
+      }
+    } else if (e.dataTransfer?.files) {
+      for (let i = 0; i < e.dataTransfer.files.length; i++) {
+        const file = e.dataTransfer.files[i];
+        if (file.type.startsWith("image/")) files.push(file);
+      }
+    }
+    if (files.length) processImageFiles(files);
+  }
+
+  function handleImageDragOver(e: React.DragEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!imageUploading && e.dataTransfer?.types?.includes("Files")) setImageDropActive(true);
+  }
+
+  function handleImageDragLeave(e: React.DragEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) setImageDropActive(false);
   }
 
   function syncFeaturesFromText() {
@@ -638,6 +720,116 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
       {submitError && (
         <p className="text-red-600 dark:text-red-400 text-sm">{submitError}</p>
       )}
+
+      {/* Vehicle images: upload from device (mobile/PC), drag-and-drop, or paste URL */}
+      <section
+        className={`space-y-4 rounded-xl border-2 border-dashed transition-colors ${
+          imageDropActive ? "border-primary bg-primary/5 dark:bg-primary/10" : "border-neutral-200 dark:border-neutral-700"
+        }`}
+        onDragOver={handleImageDragOver}
+        onDragLeave={handleImageDragLeave}
+        onDrop={handleImageDrop}
+      >
+        <div className="p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+          Vehicle images
+        </h3>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          Upload from your device (camera or gallery on mobile, file picker on PC), drag and drop images here, or paste an image URL below. Drag thumbnails to change order.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={handleImageFilesSelected}
+            disabled={imageUploading}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={imageUploading}
+            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 disabled:opacity-50"
+          >
+            {imageUploading
+              ? imageUploadProgress
+                ? `Uploading ${imageUploadProgress.current} of ${imageUploadProgress.total}…`
+                : "Uploading…"
+              : "Choose images"}
+          </button>
+        </div>
+        {imageUploading && imageUploadProgress && imageUploadProgress.total > 1 && (
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 flex-1 max-w-xs rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden">
+              <div
+                className="h-full bg-neutral-600 dark:bg-neutral-400 transition-all duration-200"
+                style={{ width: `${(100 * imageUploadProgress.current) / imageUploadProgress.total}%` }}
+              />
+            </div>
+            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              {imageUploadProgress.current} of {imageUploadProgress.total}
+            </span>
+          </div>
+        )}
+        {imageUploadError && (
+          <p className="text-sm text-red-600 dark:text-red-400">{imageUploadError}</p>
+        )}
+        <div className="flex gap-2 flex-wrap items-center">
+          <input
+            className={inputClass + " flex-1 min-w-50"}
+            onFocus={selectAllOnFocus}
+            placeholder="Or paste image URL (https://...)"
+            value={imageUrlInput}
+            onChange={(e) => setImageUrlInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addImageUrl())}
+          />
+          <button
+            type="button"
+            onClick={addImageUrl}
+            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+          >
+            Add URL
+          </button>
+        </div>
+        {form.imageUrls && form.imageUrls.length > 0 && (
+          <ul className="flex flex-wrap gap-3">
+            {form.imageUrls.map((url, i) => (
+              <li
+                key={url}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(IMAGE_REORDER_TYPE, String(i));
+                  e.dataTransfer.effectAllowed = "move";
+                  handleImageReorderDragStart(i);
+                }}
+                onDragEnd={handleImageReorderDragEnd}
+                onDragOver={(e) => handleImageReorderDragOver(e, i)}
+                onDrop={(e) => handleImageReorderDrop(e, i)}
+                className={`relative group cursor-grab active:cursor-grabbing rounded-lg border-2 border-transparent transition-opacity ${
+                  imageReorderDragIndex === i ? "opacity-50" : ""
+                }`}
+              >
+                <div className="relative w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800 pointer-events-none">
+                  <Image src={url} alt="" fill sizes="96px" className="object-cover" draggable={false} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeImageUrl(i)}
+                  className="absolute top-1 right-1 rounded bg-red-500/90 text-white text-xs px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                >
+                  Remove
+                </button>
+                <span className="absolute bottom-1 left-1 rounded bg-black/60 text-white text-xs px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none" aria-hidden>
+                  Drag to reorder
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        </div>
+      </section>
 
       {/* Basics */}
       <section className="space-y-4">
@@ -1025,90 +1217,6 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
             onBlur={syncFeaturesFromText}
           />
         </Field>
-      </section>
-
-      {/* Vehicle images: upload from device (mobile/PC) or paste URL */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-700 pb-2">
-          Vehicle images
-        </h3>
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
-          Upload from your device (camera or gallery on mobile, file picker on PC) or paste an image URL below.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleImageFilesSelected}
-            disabled={imageUploading}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={imageUploading}
-            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700 disabled:opacity-50"
-          >
-            {imageUploading
-              ? imageUploadProgress
-                ? `Uploading ${imageUploadProgress.current} of ${imageUploadProgress.total}…`
-                : "Uploading…"
-              : "Choose images"}
-          </button>
-        </div>
-        {imageUploading && imageUploadProgress && imageUploadProgress.total > 1 && (
-          <div className="flex items-center gap-2">
-            <div className="h-1.5 flex-1 max-w-xs rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden">
-              <div
-                className="h-full bg-neutral-600 dark:bg-neutral-400 transition-all duration-200"
-                style={{ width: `${(100 * imageUploadProgress.current) / imageUploadProgress.total}%` }}
-              />
-            </div>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
-              {imageUploadProgress.current} of {imageUploadProgress.total}
-            </span>
-          </div>
-        )}
-        {imageUploadError && (
-          <p className="text-sm text-red-600 dark:text-red-400">{imageUploadError}</p>
-        )}
-        <div className="flex gap-2 flex-wrap items-center">
-          <input
-            className={inputClass + " flex-1 min-w-50"}
-            onFocus={selectAllOnFocus}
-            placeholder="Or paste image URL (https://...)"
-            value={imageUrlInput}
-            onChange={(e) => setImageUrlInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addImageUrl())}
-          />
-          <button
-            type="button"
-            onClick={addImageUrl}
-            className="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
-          >
-            Add URL
-          </button>
-        </div>
-        {form.imageUrls && form.imageUrls.length > 0 && (
-          <ul className="flex flex-wrap gap-3">
-            {form.imageUrls.map((url, i) => (
-              <li key={i} className="relative group">
-                <div className="relative w-24 h-24 rounded-lg border border-neutral-200 dark:border-neutral-600 overflow-hidden bg-neutral-100 dark:bg-neutral-800">
-                  <Image src={url} alt="" fill sizes="96px" className="object-cover" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeImageUrl(i)}
-                  className="absolute top-1 right-1 rounded bg-red-500/90 text-white text-xs px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       {/* Maintenance records - simple add form */}
