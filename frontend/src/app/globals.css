@@ -33,7 +33,7 @@
 
 /* Broadway Auto – dark theme */
 [data-theme="dark"] {
-  --background: #070A0F;
+  --background: #030711; /* slate-900, matches card – dark but from color schema */
   --foreground: #e5e7eb;
   --primary: #FF4DA6;
   --secondary: #2EF2D6;
@@ -54,7 +54,7 @@
 
   --toolbar-accent: var(--primary);
   --toolbar-accent-hover: #ff6bb8;
-  --toolbar-accent-foreground: #070A0F;
+  --toolbar-accent-foreground: #0f172a;
 }
 
 @theme inline {

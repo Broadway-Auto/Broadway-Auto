@@ -16,7 +16,8 @@ type VehicleListProps = {
 };
 
 const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
-const ITEMS_PER_PAGE = 9;
+const PAGE_SIZE_OPTIONS = [6, 9, 12, 18, 24] as const;
+const DEFAULT_ITEMS_PER_PAGE = 9;
 const CYCLE_INITIAL_DELAY_MS = 1200;
 const CYCLE_INTERVAL_MS = 1500;
 const CYCLE_CROSSFADE_DURATION_MS = 350;
@@ -124,6 +125,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
   const [hoveredVehicleId, setHoveredVehicleId] = useState<string | null>(null);
   const [centeredVehicleId, setCenteredVehicleId] = useState<string | null>(null);
   const [cycleIndex, setCycleIndex] = useState(0);
@@ -243,15 +245,19 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   const filteredVehicles = useMemo(() => filterVehicles(vehicles, filters), [vehicles, filters]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / itemsPerPage));
   const paginatedVehicles = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredVehicles.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredVehicles, currentPage]);
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredVehicles.slice(start, start + itemsPerPage);
+  }, [filteredVehicles, currentPage, itemsPerPage]);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [filters]);
+
+  useEffect(() => {
+    setCurrentPage((p) => Math.min(p, Math.max(1, totalPages)));
+  }, [itemsPerPage, totalPages]);
 
   useEffect(() => {
     if (isHoverCapable) return;
@@ -759,8 +765,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <p className="text-sm text-muted">
               {(() => {
                 const total = filteredVehicles.length;
-                const start = (currentPage - 1) * ITEMS_PER_PAGE + 1;
-                const end = Math.min(start + paginatedVehicles.length - 1, total);
+                const start = total > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+                const end = total > 0 ? Math.min(start + paginatedVehicles.length - 1, total) : 0;
                 const range = total > 0 ? `${start}–${end} of ${total}` : "0";
                 return (
                   <>
@@ -773,6 +779,21 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 );
               })()}
             </p>
+            <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <span>Show</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-primary/30"
+                aria-label="Vehicles per page"
+              >
+                {PAGE_SIZE_OPTIONS.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+              <span>per page</span>
+            </label>
             {totalPages > 1 && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -824,6 +845,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 </button>
               </div>
             )}
+            </div>
           </div>
           <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {paginatedVehicles.map((v) => {
