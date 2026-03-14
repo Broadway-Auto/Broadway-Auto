@@ -737,8 +737,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         </div>
       )}
 
-      {/* Page title and main content: left padding on md+ when toolbar visible; on small screens toolbar overlays so items fill width */}
-      <div className={!error && vehicles.length > 0 ? "pl-0 md:pl-20" : ""}>
+      {/* Page title and main content: toolbar overlays and does not take space; items use full width */}
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <h2 className="font-semibold text-foreground text-[length:var(--text-page-title)]">{title}</h2>
         </div>

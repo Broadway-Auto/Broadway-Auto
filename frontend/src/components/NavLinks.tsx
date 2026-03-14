@@ -10,7 +10,7 @@ const linkClass = "hover:text-foreground transition-colors";
 const navLeftTextSize = "text-lg";
 const navRightTextSize = "text-sm";
 
-/** Left nav: Home, Inventory, Add Vehicle (when admin). Renders adjacent to the logo. */
+/** Left nav: Home, Reviews, Saved, Add Vehicle (when admin). Renders adjacent to the logo. */
 export function NavLinksLeft() {
   const { isAdmin, isLoading } = useAuth();
 
@@ -19,8 +19,8 @@ export function NavLinksLeft() {
       <Link href="/" className={linkClass}>
         Home
       </Link>
-      <Link href="/inventory" className={linkClass}>
-        Inventory
+      <Link href="/reviews" className={linkClass}>
+        Reviews
       </Link>
       <Link href="/saved" className={linkClass}>
         Saved
@@ -120,8 +120,8 @@ export function ResponsiveNav() {
               <Link href="/" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 Home
               </Link>
-              <Link href="/inventory" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                Inventory
+              <Link href="/reviews" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                Reviews
               </Link>
               <Link href="/saved" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 Saved
