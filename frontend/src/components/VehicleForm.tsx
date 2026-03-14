@@ -730,7 +730,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
 
       {/* Vehicle images: upload from device (mobile/PC), drag-and-drop, or paste URL */}
       <section
-        className={`space-y-4 rounded-xl border-2 border-dashed transition-colors ${
+        className={`space-y-4 rounded-xl border-2 border-dashed transition-colors bg-muted/25 dark:bg-muted/15 ${
           imageDropActive ? "border-primary bg-primary/5 dark:bg-primary/10" : "border-border"
         }`}
         onDragOver={handleImageDragOver}

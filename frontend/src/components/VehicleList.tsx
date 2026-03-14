@@ -16,6 +16,10 @@ type VehicleListProps = {
 };
 
 const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
+const ITEMS_PER_PAGE = 9;
+const CYCLE_INITIAL_DELAY_MS = 1200;
+const CYCLE_INTERVAL_MS = 1500;
+const CYCLE_CROSSFADE_DURATION_MS = 350;
 
 export type VehicleFilters = {
   make: string;
@@ -119,8 +123,25 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [toolbarTop, setToolbarTop] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hoveredVehicleId, setHoveredVehicleId] = useState<string | null>(null);
+  const [centeredVehicleId, setCenteredVehicleId] = useState<string | null>(null);
+  const [cycleIndex, setCycleIndex] = useState(0);
+  const [previousCycleIndex, setPreviousCycleIndex] = useState(0);
+  const [crossfadeStep, setCrossfadeStep] = useState<0 | 1>(0);
+  const [isHoverCapable, setIsHoverCapable] = useState(true);
+  const activeVehicleId = isHoverCapable ? hoveredVehicleId : centeredVehicleId;
+  const cycleImageCountRef = useRef(0);
   const inventoryGridRef = useRef<HTMLUListElement>(null);
   const toolbarExpanded = toolbarHover || toolbarPinned;
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover)");
+    setIsHoverCapable(mq.matches);
+    const handler = () => setIsHoverCapable(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -222,8 +243,118 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   const filteredVehicles = useMemo(() => filterVehicles(vehicles, filters), [vehicles, filters]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / ITEMS_PER_PAGE));
+  const paginatedVehicles = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVehicles.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredVehicles, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters]);
+
+  useEffect(() => {
+    if (isHoverCapable) return;
+    const grid = inventoryGridRef.current;
+    if (!grid) return;
+    const updateCentered = () => {
+      const cards = grid.querySelectorAll<HTMLElement>("[data-vehicle-id]");
+      const vw = window.innerWidth / 2;
+      const vh = window.innerHeight / 2;
+      let bestId: string | null = null;
+      let bestDist = Infinity;
+      cards.forEach((el) => {
+        const id = el.getAttribute("data-vehicle-id");
+        if (!id) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const d = (cx - vw) ** 2 + (cy - vh) ** 2;
+        if (d < bestDist) {
+          bestDist = d;
+          bestId = id;
+        }
+      });
+      setCenteredVehicleId(bestId);
+    };
+    updateCentered();
+    let raf = 0;
+    const onScrollOrResize = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updateCentered);
+    };
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [isHoverCapable, paginatedVehicles.length]);
+
+  useEffect(() => {
+    if (!activeVehicleId) return;
+    setCycleIndex(0);
+    setPreviousCycleIndex(0);
+    setCrossfadeStep(0);
+    const v = paginatedVehicles.find((x) => x.id === activeVehicleId);
+    const count = v?.imageUrls?.length ?? 0;
+    cycleImageCountRef.current = count;
+    if (count <= 1) return;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const initialTimeout = setTimeout(() => {
+      setCycleIndex((i) => {
+        const next = (i + 1) % Math.max(1, cycleImageCountRef.current);
+        setPreviousCycleIndex(i);
+        setCrossfadeStep(0);
+        return next;
+      });
+      intervalId = setInterval(() => {
+        setCycleIndex((i) => {
+          const next = (i + 1) % Math.max(1, cycleImageCountRef.current);
+          setPreviousCycleIndex(i);
+          setCrossfadeStep(0);
+          return next;
+        });
+      }, CYCLE_INTERVAL_MS);
+    }, CYCLE_INITIAL_DELAY_MS);
+    return () => {
+      clearTimeout(initialTimeout);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [activeVehicleId, paginatedVehicles]);
+
+  useEffect(() => {
+    if (activeVehicleId && previousCycleIndex !== cycleIndex && crossfadeStep === 0) {
+      const raf = requestAnimationFrame(() => setCrossfadeStep(1));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [activeVehicleId, previousCycleIndex, cycleIndex, crossfadeStep]);
+
+  useEffect(() => {
+    if (crossfadeStep !== 1) return;
+    const t = setTimeout(() => {
+      setPreviousCycleIndex(cycleIndex);
+      setCrossfadeStep(0);
+    }, CYCLE_CROSSFADE_DURATION_MS);
+    return () => clearTimeout(t);
+  }, [crossfadeStep, cycleIndex]);
+
+  // Prefetch all images for the current page so hover cycling and detail navigation are instant
+  useEffect(() => {
+    paginatedVehicles.forEach((v) => {
+      (v.imageUrls ?? []).forEach((url) => {
+        const src = toSameOriginImageUrl(url);
+        if (!src) return;
+        const img = new Image();
+        img.src = src;
+      });
+    });
+  }, [paginatedVehicles]);
+
   useLayoutEffect(() => {
-    if (filteredVehicles.length === 0) {
+    if (paginatedVehicles.length === 0) {
       setToolbarTop(null);
       return;
     }
@@ -238,7 +369,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       window.removeEventListener("scroll", updateToolbarPosition);
       window.removeEventListener("resize", updateToolbarPosition);
     };
-  }, [filteredVehicles.length, updateToolbarPosition]);
+  }, [paginatedVehicles.length, updateToolbarPosition]);
 
   const hasActiveFilters = useMemo(
     () =>
@@ -624,16 +755,90 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
       {!error && filteredVehicles.length > 0 && (
         <>
-          <p className="mb-4 text-sm text-muted">
-            {hasActiveFilters ? (
-              <>Showing {filteredVehicles.length} of {vehicles.length} vehicles</>
-            ) : (
-              <>{filteredVehicles.length} vehicle{filteredVehicles.length !== 1 ? "s" : ""}</>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {(() => {
+                const total = filteredVehicles.length;
+                const start = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+                const end = Math.min(start + paginatedVehicles.length - 1, total);
+                const range = total > 0 ? `${start}–${end} of ${total}` : "0";
+                return (
+                  <>
+                    Showing {range} vehicle{total !== 1 ? "s" : ""}
+                    {hasActiveFilters && vehicles.length !== total ? (
+                      <> <span className="opacity-90">(filtered from {vehicles.length})</span></>
+                    ) : null}
+                    {totalPages > 1 ? <> · Page {currentPage} of {totalPages}</> : null}
+                  </>
+                );
+              })()}
+            </p>
+            {totalPages > 1 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <div className="flex items-center gap-1">
+                  {(() => {
+                    const delta = 2;
+                    const nums = new Set<number>([1, totalPages]);
+                    for (let p = Math.max(1, currentPage - delta); p <= Math.min(totalPages, currentPage + delta); p++) nums.add(p);
+                    const sorted = [...nums].sort((a, b) => a - b);
+                    const pages: (number | "ellipsis")[] = [];
+                    sorted.forEach((p, i) => {
+                      if (i > 0 && p > sorted[i - 1]! + 1) pages.push("ellipsis");
+                      pages.push(p);
+                    });
+                    return pages.map((item, i) =>
+                      item === "ellipsis" ? (
+                        <span key={`ellipsis-${i}`} className="px-1.5 text-muted">…</span>
+                      ) : (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setCurrentPage(item)}
+                          className={`min-w-[2rem] rounded-lg border px-2 py-1.5 text-sm font-medium transition-colors ${
+                            item === currentPage
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-surface text-foreground hover:bg-surface-hover"
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      )
+                    );
+                  })()}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
             )}
-          </p>
+          </div>
           <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredVehicles.map((v) => (
-            <li key={v.id} className="min-h-0 flex">
+          {paginatedVehicles.map((v) => {
+            const isActive = v.id === activeVehicleId;
+            const urls = v.imageUrls ?? [];
+            const imageIndex = isActive && urls.length > 1 ? cycleIndex % urls.length : 0;
+            const imageUrl = urls[imageIndex] ?? urls[0];
+            return (
+            <li
+              key={v.id}
+              className="min-h-0 flex"
+              data-vehicle-id={v.id}
+              onMouseEnter={() => setHoveredVehicleId(v.id)}
+              onMouseLeave={() => setHoveredVehicleId(null)}
+            >
               <div className="w-full rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
                 <div className="flex flex-col w-full h-full rounded-[11px] bg-card/55 overflow-hidden">
                 <Link
@@ -645,17 +850,59 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   {showImages && (
                     <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-surface overflow-hidden relative" style={{ paddingBottom: "100%" }}>
                       <div className="absolute inset-0">
-                        {v.imageUrls?.[0] ? (
-                          failedImageUrls.has(v.imageUrls[0]) ? (
+                        {isActive && urls.length > 1 && previousCycleIndex !== cycleIndex ? (
+                          <>
+                            {(() => {
+                              const prevUrl = urls[previousCycleIndex] ?? urls[0];
+                              const currUrl = urls[cycleIndex] ?? urls[0];
+                              const prevFailed = prevUrl ? failedImageUrls.has(prevUrl) : true;
+                              const currFailed = currUrl ? failedImageUrls.has(currUrl) : true;
+                              const prevOpacity = crossfadeStep === 0 ? 1 : 0;
+                              const currOpacity = crossfadeStep === 0 ? 0 : 1;
+                              return (
+                                <>
+                                  {prevUrl && !prevFailed ? (
+                                    <img
+                                      src={toSameOriginImageUrl(prevUrl)}
+                                      alt=""
+                                      aria-hidden
+                                      className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
+                                      style={{ opacity: prevOpacity, zIndex: 0 }}
+                                      loading="lazy"
+                                      decoding="async"
+                                      onError={() => setFailedImageUrls((prev) => new Set(prev).add(prevUrl))}
+                                    />
+                                  ) : prevFailed ? (
+                                    <span className="absolute inset-0 flex items-center justify-center text-muted text-sm" style={{ opacity: prevOpacity, zIndex: 0 }}>No image</span>
+                                  ) : null}
+                                  {currUrl && !currFailed ? (
+                                    <img
+                                      src={toSameOriginImageUrl(currUrl)}
+                                      alt={`${v.year} ${v.make} ${v.model}`}
+                                      className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
+                                      style={{ opacity: currOpacity, zIndex: 1 }}
+                                      loading="lazy"
+                                      decoding="async"
+                                      onError={() => setFailedImageUrls((prev) => new Set(prev).add(currUrl))}
+                                    />
+                                  ) : currFailed ? (
+                                    <span className="absolute inset-0 flex items-center justify-center text-muted text-sm" style={{ opacity: currOpacity, zIndex: 1 }}>No image</span>
+                                  ) : null}
+                                </>
+                              );
+                            })()}
+                          </>
+                        ) : imageUrl ? (
+                          failedImageUrls.has(imageUrl) ? (
                             <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
                           ) : (
                             <img
-                              src={toSameOriginImageUrl(v.imageUrls[0])}
+                              src={toSameOriginImageUrl(imageUrl)}
                               alt={`${v.year} ${v.make} ${v.model}`}
                               className="w-full h-full object-cover object-center block"
-                              loading="eager"
+                              loading="lazy"
                               decoding="async"
-                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(v.imageUrls![0]))}
+                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(imageUrl))}
                             />
                           )
                         ) : (
@@ -739,7 +986,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 </div>
               </div>
             </li>
-          ))}
+          );
+          })}
           </ul>
           {/* Toast for list Share / Save */}
           {toastMessage && (

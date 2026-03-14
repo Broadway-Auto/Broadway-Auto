@@ -130,6 +130,11 @@ h1, h2, h3, h4, h5, h6,
   );
 }
 
+/* List card image cycle: crossfade between images */
+.image-cycle-fade {
+  transition: opacity 0.35s ease-out;
+}
+
 /* Vehicle card: gradient only as 1px border so center is transparent and background image shows through */
 .vehicle-card-gradient-border {
   background: linear-gradient(to bottom right, var(--neon-pink), var(--electric-cyan));

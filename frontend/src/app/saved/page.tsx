@@ -127,6 +127,7 @@ export default function SavedPage() {
                               alt={`${v.year} ${v.make} ${v.model}`}
                               className="w-full h-full object-cover object-center block"
                               loading="lazy"
+                              decoding="async"
                               onError={() => setFailedImageUrls((prev) => new Set(prev).add(v.imageUrls![0]))}
                             />
                           )
