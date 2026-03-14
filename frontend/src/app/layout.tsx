@@ -72,7 +72,7 @@ export default function RootLayout({
               {/* Logo background – fills area below header, full color */}
               <div
                 className="pointer-events-none fixed top-16 left-0 right-0 bottom-0 z-0 bg-no-repeat bg-[length:100%_100%]"
-                style={{ backgroundImage: "url(/broadway-auto-logo-noborder.svg)" }}
+                style={{ backgroundImage: "url(/ba-logo-nb-ink.svg)" }}
                 aria-hidden
               />
               <div className="relative z-10 min-h-full">

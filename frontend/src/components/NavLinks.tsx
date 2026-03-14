@@ -79,7 +79,7 @@ export function ResponsiveNav() {
       <div className="flex items-center gap-6 flex-1 min-w-0">
         <Link href="/" className="flex items-center gap-2 font-semibold text-lg text-foreground tracking-tight shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/broadway-auto-logo-noborder.svg" alt="" width={57} height={32} className="h-16 w-auto object-contain" />
+          <img src="/ba-logo-nb-ink.svg" alt="" width={57} height={32} className="h-16 w-auto object-contain" />
         </Link>
         <div className="hidden md:flex items-center gap-6">
           <NavLinksLeft />
