@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
@@ -63,5 +64,104 @@ export function NavLinksRight() {
       )}
       <ThemeToggle />
     </div>
+  );
+}
+
+/** Responsive nav: logo + desktop left/right links; mobile = hamburger + dropdown. */
+export function ResponsiveNav() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { isAdmin, isLoading, logout } = useAuth();
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  return (
+    <>
+      {/* Logo + left links (desktop) */}
+      <div className="flex items-center gap-6 flex-1 min-w-0">
+        <Link href="/" className="flex items-center gap-2 font-semibold text-lg text-foreground tracking-tight shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/broadway-auto-logo-noborder.svg" alt="" width={57} height={32} className="h-16 w-auto object-contain" />
+        </Link>
+        <div className="hidden md:flex items-center gap-6">
+          <NavLinksLeft />
+        </div>
+      </div>
+      {/* Right links (desktop) */}
+      <div className="hidden md:flex items-center gap-6">
+        <NavLinksRight />
+      </div>
+
+      {/* Mobile: hamburger button */}
+      <button
+        type="button"
+        onClick={() => setMenuOpen((o) => !o)}
+        className="md:hidden p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+        aria-expanded={menuOpen}
+        aria-label={menuOpen ? "Close menu" : "Open menu"}
+      >
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      {/* Mobile dropdown */}
+      {menuOpen && (
+        <>
+          <div
+            className="md:hidden fixed inset-0 top-16 z-10 bg-foreground/20 backdrop-blur-[2px]"
+            aria-hidden
+            onClick={closeMenu}
+          />
+          <div
+            className="md:hidden fixed left-0 right-0 top-16 z-20 border-b border-border bg-card shadow-lg py-4 px-4"
+            role="dialog"
+            aria-label="Navigation menu"
+          >
+            <nav className="flex flex-col gap-1">
+              <Link href="/" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                Home
+              </Link>
+              <Link href="/inventory" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                Inventory
+              </Link>
+              <Link href="/saved" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                Saved
+              </Link>
+              {!isLoading && isAdmin && (
+                <Link href="/create" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                  Add Vehicle
+                </Link>
+              )}
+              <div className="h-px bg-border my-2" />
+              {!isLoading && (
+                <>
+                  {isAdmin ? (
+                    <>
+                      <Link href="/admin" className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                        Admin
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => { closeMenu(); logout(); }}
+                        className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg text-left w-full ${linkClass}`}
+                      >
+                        Log out
+                      </button>
+                    </>
+                  ) : (
+                    <Link href="/admin/login" className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                      Admin
+                    </Link>
+                  )}
+                </>
+              )}
+              <div className="flex items-center gap-2 py-3 px-3 mt-2">
+                <span className={`${navRightTextSize} text-muted`}>Theme</span>
+                <ThemeToggle />
+              </div>
+            </nav>
+          </div>
+        </>
+      )}
+    </>
   );
 }
