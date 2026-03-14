@@ -17,7 +17,7 @@ type VehicleListProps = {
 
 const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
 const PAGE_SIZE_OPTIONS = [6, 9, 12, 18, 24] as const;
-const DEFAULT_ITEMS_PER_PAGE = 9;
+const DEFAULT_ITEMS_PER_PAGE = 12;
 const CYCLE_INITIAL_DELAY_MS = 1200;
 const CYCLE_INTERVAL_MS = 1500;
 const CYCLE_CROSSFADE_DURATION_MS = 350;

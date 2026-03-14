@@ -71,7 +71,7 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <label className="mb-1 block text-sm font-medium text-muted">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-soft-accent">{label}</label>
       {children}
     </div>
   );
@@ -729,16 +729,17 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
       )}
 
       {/* Vehicle images: upload from device (mobile/PC), drag-and-drop, or paste URL */}
-      <section
-        className={`space-y-4 rounded-xl border-2 border-dashed transition-colors bg-muted/25 dark:bg-muted/15 ${
-          imageDropActive ? "border-primary bg-primary/5 dark:bg-primary/10" : "border-border"
-        }`}
-        onDragOver={handleImageDragOver}
-        onDragLeave={handleImageDragLeave}
-        onDrop={handleImageDrop}
-      >
-        <div className="p-4 sm:p-6 space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+        <section
+          className={`rounded-[11px] overflow-hidden transition-colors bg-card/55 p-4 sm:p-6 space-y-4 ${
+            imageDropActive ? "ring-2 ring-primary ring-inset bg-primary/5 dark:bg-primary/10" : ""
+          }`}
+          onDragOver={handleImageDragOver}
+          onDragLeave={handleImageDragLeave}
+          onDrop={handleImageDrop}
+        >
+        <div className="space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Vehicle images
         </h3>
         <p className="text-sm text-muted">
@@ -848,10 +849,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
         )}
         </div>
       </section>
+      </div>
 
       {/* Basics */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+      <section className="rounded-[11px] overflow-hidden bg-card/55 p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Basics
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1082,10 +1085,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </Field>
         </div>
       </section>
+      </div>
 
       {/* Body & interior */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+      <section className="rounded-[11px] overflow-hidden bg-card/55 p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Body & interior
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1129,10 +1134,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </Field>
         </div>
       </section>
+      </div>
 
       {/* Performance */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+      <section className="rounded-[11px] overflow-hidden bg-card/55 p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Performance
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1198,10 +1205,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </Field>
         </div>
       </section>
+      </div>
 
       {/* Description & features */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+      <section className="rounded-[11px] overflow-hidden bg-card/55 p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Details
         </h3>
         <Field label="Description">
@@ -1236,10 +1245,12 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           />
         </Field>
       </section>
+      </div>
 
       {/* Maintenance records - simple add form */}
-      <section className="space-y-4">
-        <h3 className="text-lg font-medium text-foreground border-b border-border pb-2">
+      <div className="rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm">
+      <section className="rounded-[11px] overflow-hidden bg-card/55 p-4 sm:p-6 space-y-4">
+        <h3 className="text-lg font-medium text-primary border-b border-border pb-2">
           Maintenance records (optional)
         </h3>
         <MaintenanceRecordEntry onAdd={addMaintenanceRecord} />
@@ -1256,6 +1267,7 @@ export default function VehicleForm({ vehicleId, initialData, onSessionExpired, 
           </ul>
         )}
       </section>
+      </div>
 
       <button
         type="submit"
