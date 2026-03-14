@@ -1,11 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { VehicleDto } from "../../models/Vehicle";
 import { getVehicles, prefetchVehicle } from "../../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../../lib/imageUrl";
 import { useFavorites } from "../../components/FavoritesProvider";
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.06, delayChildren: 0.04 },
+  },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as const } },
+};
 
 function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -19,6 +33,7 @@ export default function SavedPage() {
   const { favoriteIds, removeFavorite } = useFavorites();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -51,9 +66,16 @@ export default function SavedPage() {
   }
 
   useEffect(() => {
+    setIsLoading(true);
     getVehicles()
-      .then(setVehicles)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
+      .then((data) => {
+        setVehicles(data);
+        setIsLoading(false);
+      })
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : "Failed to load vehicles");
+        setIsLoading(false);
+      });
   }, []);
 
   const savedVehicles = favoriteIds
@@ -91,7 +113,7 @@ export default function SavedPage() {
       )}
 
       {!error && favoriteIds.length > 0 && vehicles.length === 0 && (
-        <p className="text-muted">Loading your saved vehicles…</p>
+        <p className={`text-muted ${isLoading ? "animate-pulse" : ""}`}>Loading your saved vehicles…</p>
       )}
 
       {!error && favoriteIds.length > 0 && vehicles.length > 0 && savedVehicles.length === 0 && (
@@ -106,9 +128,15 @@ export default function SavedPage() {
           <p className="mb-4 text-sm text-muted">
             {savedVehicles.length} saved vehicle{savedVehicles.length !== 1 ? "s" : ""}
           </p>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <motion.ul
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            variants={listVariants}
+            initial="hidden"
+            animate="show"
+            key={`saved-${savedVehicles.map((v) => v.id).join("-")}`}
+          >
             {savedVehicles.map((v) => (
-              <li key={v.id} className="min-h-0 flex">
+              <motion.li key={v.id} variants={cardVariants} className="min-h-0 flex">
                 <div className="w-full rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
                   <div className="flex flex-col w-full h-full rounded-[11px] bg-card/55 overflow-hidden">
                   <Link
@@ -173,9 +201,9 @@ export default function SavedPage() {
                   </div>
                   </div>
                 </div>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
           {toastMessage && (
             <div
               role="status"
