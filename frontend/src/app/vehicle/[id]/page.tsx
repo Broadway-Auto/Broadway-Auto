@@ -392,10 +392,13 @@ export default function VehicleDetailPage() {
   const [contactOpen, setContactOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<null | "specs" | "performance" | "description" | "features" | "maintenance" | "comments">(null);
   const [sectionSaving, setSectionSaving] = useState(false);
+  const [maintenanceEditRows, setMaintenanceEditRows] = useState<{ date: string; description: string; mileage: number }[] | null>(null);
 
   const handleEscape = useCallback(() => {
-    if (editingSection) setEditingSection(null);
-    else if (contactOpen) setContactOpen(false);
+    if (editingSection) {
+      setEditingSection(null);
+      if (editingSection === "maintenance") setMaintenanceEditRows(null);
+    } else if (contactOpen) setContactOpen(false);
     else if (lightboxOpen) setLightboxOpen(false);
     else router.push("/");
   }, [editingSection, contactOpen, lightboxOpen, router]);
@@ -468,6 +471,7 @@ export default function VehicleDetailPage() {
   const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
 
   async function handleShare() {
+    if (!vehicle) return;
     const url = typeof window !== "undefined" ? `${window.location.origin}/vehicle/${vehicle.id}` : "";
     const text = `Check out this vehicle: ${title}`;
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -489,6 +493,7 @@ export default function VehicleDetailPage() {
   }
 
   function handleToggleSave() {
+    if (!vehicle) return;
     const wasFavorite = isFavorite(vehicle.id);
     toggleFavorite(vehicle.id);
     setToastMessage(wasFavorite ? "Removed from saved" : "Saved");
@@ -834,7 +839,7 @@ export default function VehicleDetailPage() {
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-semibold text-foreground">Maintenance records</h2>
               {isAdmin && editingSection !== "maintenance" && (
-                <button type="button" onClick={() => setEditingSection("maintenance")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit maintenance records">
+                <button type="button" onClick={() => { setEditingSection("maintenance"); setMaintenanceEditRows((vehicle.maintenanceRecords ?? []).length > 0 ? vehicle.maintenanceRecords!.map((r) => ({ date: r.date ?? "", description: r.description ?? "", mileage: r.mileage ?? 0 })) : [{ date: "", description: "", mileage: 0 }]); }} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground hover:bg-surface-hover" aria-label="Edit maintenance records">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                   <span>Edit</span>
                 </button>
@@ -853,19 +858,24 @@ export default function VehicleDetailPage() {
                     return { date, description, mileage };
                   }).filter((r) => r.date || r.description || r.mileage);
                   saveSectionUpdate({ maintenanceRecords });
+                  setMaintenanceEditRows(null);
                 }}
                 className="space-y-3"
               >
-                {((vehicle.maintenanceRecords ?? []).length > 0 ? vehicle.maintenanceRecords! : [{ date: "", description: "", mileage: 0 }]).map((rec, i) => (
+                {(maintenanceEditRows ?? (vehicle.maintenanceRecords?.length ? vehicle.maintenanceRecords.map((r) => ({ date: r.date ?? "", description: r.description ?? "", mileage: r.mileage ?? 0 })) : [{ date: "", description: "", mileage: 0 }])).map((rec, i) => (
                   <div key={i} data-maintenance-row className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg border border-border p-3 text-sm">
                     <input type="date" name="date" defaultValue={rec.date?.toString().slice(0, 10)} className="rounded border border-border bg-surface px-2 py-1.5" />
                     <input type="text" name="desc" defaultValue={rec.description} placeholder="Description" className="rounded border border-border bg-surface px-2 py-1.5 sm:col-span-2" />
                     <input type="number" name="mileage" defaultValue={rec.mileage || ""} min={0} placeholder="Mileage" className="rounded border border-border bg-surface px-2 py-1.5" />
                   </div>
                 ))}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setMaintenanceEditRows((prev) => [...(prev ?? []), { date: "", description: "", mileage: 0 }])} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
+                    Add record
+                  </button>
                   <button type="submit" disabled={sectionSaving} className="rounded-lg bg-primary text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50">{sectionSaving ? "Saving…" : "Save"}</button>
-                  <button type="button" onClick={() => setEditingSection(null)} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
+                  <button type="button" onClick={() => { setEditingSection(null); setMaintenanceEditRows(null); }} className="rounded-lg border border-border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
               </form>
             ) : vehicle.maintenanceRecords && vehicle.maintenanceRecords.length > 0 ? (

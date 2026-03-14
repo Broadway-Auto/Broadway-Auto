@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -10,7 +11,7 @@ const linkClass = "hover:text-foreground transition-colors";
 const navLeftTextSize = "text-lg";
 const navRightTextSize = "text-sm";
 
-/** Left nav: Home, Reviews, Saved, About Us, Add Vehicle (when admin). Renders adjacent to the logo. */
+/** Left nav: Home, Saved, Reviews, About Us, Add Vehicle (when admin). Renders adjacent to the logo. */
 export function NavLinksLeft() {
   const { isAdmin, isLoading } = useAuth();
 
@@ -19,11 +20,11 @@ export function NavLinksLeft() {
       <Link href="/" className={linkClass}>
         Home
       </Link>
-      <Link href="/reviews" className={linkClass}>
-        Reviews
-      </Link>
       <Link href="/saved" className={linkClass}>
         Saved
+      </Link>
+      <Link href="/reviews" className={linkClass}>
+        Reviews
       </Link>
       <Link href="/about" className={linkClass}>
         About Us
@@ -73,8 +74,13 @@ export function NavLinksRight() {
 /** Responsive nav: logo + desktop left/right links; mobile = hamburger + dropdown. */
 export function ResponsiveNav() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
   const { isAdmin, isLoading, logout } = useAuth();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   return (
     <>
@@ -123,11 +129,11 @@ export function ResponsiveNav() {
               <Link href="/" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 Home
               </Link>
-              <Link href="/reviews" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                Reviews
-              </Link>
               <Link href="/saved" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 Saved
+              </Link>
+              <Link href="/reviews" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                Reviews
               </Link>
               <Link href="/about" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 About Us

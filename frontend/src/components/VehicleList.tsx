@@ -717,11 +717,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             <div className="h-px bg-border" aria-hidden />
             <button
               type="button"
-              onClick={() => setToolbarPinned((p) => !p)}
+              onClick={() => {
+                setToolbarPinned((p) => !p);
+                if (toolbarPinned) setToolbarHover(false);
+              }}
               className={`inline-flex items-center justify-center py-2 rounded-b-xl px-3 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 ease-out ${
                 toolbarExpanded ? "justify-end" : ""
               }`}
-              aria-label={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
+              aria-label={toolbarExpanded ? "Collapse toolbar (unpin)" : "Expand toolbar (pin)"}
             >
               {toolbarExpanded ? (
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
