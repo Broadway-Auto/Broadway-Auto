@@ -514,7 +514,7 @@ export default function VehicleDetailPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-transparent">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <Link href="/" className="inline-flex items-center gap-1 text-muted hover:text-foreground transition-colors">
@@ -586,8 +586,8 @@ export default function VehicleDetailPage() {
 
         {/* Vehicle details — intuitive flow */}
         <div className="space-y-8">
-          {/* Headline: title, price, mileage */}
-          <section>
+          {/* Headline: title, price, mileage, share/save */}
+          <section className="rounded-xl border border-border bg-card p-6">
             <h1 className="text-3xl font-bold text-foreground tracking-tight">
               {title}
             </h1>

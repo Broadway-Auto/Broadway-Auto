@@ -3,7 +3,7 @@ import VehicleList from "../components/VehicleList";
 export default function Page() {
   return (
     <main className="min-h-screen">
-      <section className="bg-surface/50 border-b border-border">
+      <section className="bg-surface/50 border-b border-border" style={{ visibility: "hidden" }} aria-hidden>
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <h1 className="text-4xl font-bold text-foreground mb-4 tracking-tight">
             Welcome to Broadway Auto

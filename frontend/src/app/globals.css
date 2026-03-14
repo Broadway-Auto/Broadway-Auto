@@ -119,3 +119,28 @@ h1, h2, h3, h4, h5, h6,
   40% { box-shadow: 0 0 0 6px var(--primary); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
+
+/* Vehicle card inner fill: solid gradient, pink ~75% of card then cyan, no transparency */
+.vehicle-card-gradient-fill {
+  background: linear-gradient(
+    to bottom right,
+    var(--neon-pink) 0%,
+    var(--neon-pink) 75%,
+    var(--electric-cyan) 100%
+  );
+}
+
+/* Vehicle card: gradient only as 1px border so center is transparent and background image shows through */
+.vehicle-card-gradient-border {
+  background: linear-gradient(to bottom right, var(--neon-pink), var(--electric-cyan));
+  -webkit-mask-image: linear-gradient(white, white), linear-gradient(white, white);
+  -webkit-mask-size: 100% 100%, calc(100% - 2px) calc(100% - 2px);
+  -webkit-mask-position: 0 0, 1px 1px;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(white, white), linear-gradient(white, white);
+  mask-size: 100% 100%, calc(100% - 2px) calc(100% - 2px);
+  mask-position: 0 0, 1px 1px;
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
