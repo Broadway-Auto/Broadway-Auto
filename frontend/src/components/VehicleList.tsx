@@ -1,12 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { VehicleDto } from "../models/Vehicle";
 import { getVehicles, prefetchVehicle, deleteVehicle } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { useFavorites } from "./FavoritesProvider";
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.06, delayChildren: 0.04 },
+  },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as const } },
+};
 
 type VehicleListProps = {
   /** When false, hides the "Add Vehicle" link (e.g. when used on the create page). When true, the link is only shown when an admin is logged in. Default true. */
@@ -115,6 +129,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [showImages, setShowImages] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<VehicleFilters>(emptyFilters);
@@ -210,9 +225,16 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   }, []);
 
   useEffect(() => {
+    setIsLoading(true);
     getVehicles()
-      .then(setVehicles)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicles"));
+      .then((data) => {
+        setVehicles(data);
+        setIsLoading(false);
+      })
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : "Failed to load vehicles");
+        setIsLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -752,7 +774,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         </div>
       )}
 
-      {!error && vehicles.length === 0 && (
+      {!error && isLoading && vehicles.length === 0 && (
+        <p className="text-muted animate-pulse">Loading inventory…</p>
+      )}
+      {!error && !isLoading && vehicles.length === 0 && (
         <p className="text-muted">No vehicles in inventory yet.</p>
       )}
 
@@ -850,15 +875,23 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
             )}
             </div>
           </div>
-          <ul ref={inventoryGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <motion.ul
+            ref={inventoryGridRef}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            variants={listVariants}
+            initial="hidden"
+            animate="show"
+            key={`inventory-${currentPage}-${(currentPage - 1) * itemsPerPage}`}
+          >
           {paginatedVehicles.map((v) => {
             const isActive = v.id === activeVehicleId;
             const urls = v.imageUrls ?? [];
             const imageIndex = isActive && urls.length > 1 ? cycleIndex % urls.length : 0;
             const imageUrl = urls[imageIndex] ?? urls[0];
             return (
-            <li
+            <motion.li
               key={v.id}
+              variants={cardVariants}
               className="min-h-0 flex"
               data-vehicle-id={v.id}
               onMouseEnter={() => setHoveredVehicleId(v.id)}
@@ -1010,10 +1043,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 </div>
                 </div>
               </div>
-            </li>
+            </motion.li>
           );
           })}
-          </ul>
+          </motion.ul>
           {/* Toast for list Share / Save */}
           {toastMessage && (
             <div

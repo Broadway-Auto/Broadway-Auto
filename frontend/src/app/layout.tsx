@@ -7,7 +7,6 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { AuthProvider } from "../components/AuthProvider";
 import { FavoritesProvider } from "../components/FavoritesProvider";
 import { ResponsiveNav } from "../components/NavLinks";
-import { PageTransition } from "../components/PageTransition";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -76,7 +75,7 @@ export default function RootLayout({
                 aria-hidden
               />
               <div className="relative z-10 min-h-full">
-                <PageTransition>{children}</PageTransition>
+                {children}
               </div>
             </main>
             </FavoritesProvider>
