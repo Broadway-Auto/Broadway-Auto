@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
@@ -77,10 +77,22 @@ export function ResponsiveNav() {
   const pathname = usePathname();
   const { isAdmin, isLoading, logout } = useAuth();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        closeMenu();
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [menuOpen, closeMenu]);
 
   return (
     <>
@@ -99,21 +111,22 @@ export function ResponsiveNav() {
         <NavLinksRight />
       </div>
 
-      {/* Mobile: hamburger button */}
-      <button
-        type="button"
-        onClick={() => setMenuOpen((o) => !o)}
-        className="md:hidden p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
-        aria-expanded={menuOpen}
-        aria-label={menuOpen ? "Close menu" : "Open menu"}
-      >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
+      {/* Mobile: hamburger + dropdown (wrapper for click-outside) */}
+      <div ref={menuRef} className="md:hidden">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+        >
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
 
-      {/* Mobile dropdown */}
-      {menuOpen && (
+        {/* Mobile dropdown */}
+        {menuOpen && (
         <>
           <div
             className="md:hidden fixed inset-0 top-16 z-10 bg-foreground/20 backdrop-blur-[2px]"
@@ -173,7 +186,8 @@ export function ResponsiveNav() {
             </nav>
           </div>
         </>
-      )}
+        )}
+      </div>
     </>
   );
 }
