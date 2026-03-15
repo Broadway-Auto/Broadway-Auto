@@ -143,11 +143,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
   const [hoveredVehicleId, setHoveredVehicleId] = useState<string | null>(null);
   const [centeredVehicleId, setCenteredVehicleId] = useState<string | null>(null);
+  const [tappedVehicleId, setTappedVehicleId] = useState<string | null>(null);
   const [cycleIndex, setCycleIndex] = useState(0);
   const [previousCycleIndex, setPreviousCycleIndex] = useState(0);
   const [crossfadeStep, setCrossfadeStep] = useState<0 | 1>(0);
   const [isHoverCapable, setIsHoverCapable] = useState(true);
-  const activeVehicleId = isHoverCapable ? hoveredVehicleId : centeredVehicleId;
+  const activeVehicleId = isHoverCapable
+    ? hoveredVehicleId
+    : (tappedVehicleId ?? centeredVehicleId);
   const cycleImageCountRef = useRef(0);
   const inventoryGridRef = useRef<HTMLUListElement>(null);
   const toolbarExpanded = toolbarHover || toolbarPinned;
@@ -281,17 +284,24 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     setCurrentPage((p) => Math.min(p, Math.max(1, totalPages)));
   }, [itemsPerPage, totalPages]);
 
+  // On non-hover (e.g. mobile): the "focused" card is the one whose center is closest to the viewport center. Intersection Observer + window scroll/resize only (no body/doc listeners or timer) to avoid affecting navigation or scroll position.
   useEffect(() => {
     if (isHoverCapable) return;
     const grid = inventoryGridRef.current;
     if (!grid) return;
+    const cards = grid.querySelectorAll<HTMLElement>("[data-vehicle-id]");
+    if (cards.length === 0) return;
+
     const updateCentered = () => {
-      const cards = grid.querySelectorAll<HTMLElement>("[data-vehicle-id]");
+      const gridEl = inventoryGridRef.current;
+      if (!gridEl) return;
+      const cardList = gridEl.querySelectorAll<HTMLElement>("[data-vehicle-id]");
+      if (cardList.length === 0) return;
       const vw = window.innerWidth / 2;
       const vh = window.innerHeight / 2;
       let bestId: string | null = null;
       let bestDist = Infinity;
-      cards.forEach((el) => {
+      cardList.forEach((el) => {
         const id = el.getAttribute("data-vehicle-id");
         if (!id) return;
         const r = el.getBoundingClientRect();
@@ -305,19 +315,31 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         }
       });
       setCenteredVehicleId(bestId);
+      setTappedVehicleId((t) => (t !== null && t !== bestId ? null : t));
     };
-    updateCentered();
-    let raf = 0;
+
+    let rafId = 0;
     const onScrollOrResize = () => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(updateCentered);
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateCentered();
+      });
     };
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize);
+
+    const opts = { passive: true as const };
+    const observer = new IntersectionObserver(onScrollOrResize, { root: null, rootMargin: "0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
+    cards.forEach((el) => observer.observe(el));
+    window.addEventListener("scroll", onScrollOrResize, opts);
+    window.addEventListener("resize", onScrollOrResize, opts);
+
+    updateCentered();
+
     return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
-      if (raf) cancelAnimationFrame(raf);
     };
   }, [isHoverCapable, paginatedVehicles.length]);
 
@@ -896,6 +918,9 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               data-vehicle-id={v.id}
               onMouseEnter={() => setHoveredVehicleId(v.id)}
               onMouseLeave={() => setHoveredVehicleId(null)}
+              onTouchStart={() => {
+                if (!isHoverCapable) setTappedVehicleId(v.id);
+              }}
             >
               <div className="w-full rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
                 <div className="flex flex-col w-full h-full rounded-[11px] bg-card/55 overflow-hidden">
