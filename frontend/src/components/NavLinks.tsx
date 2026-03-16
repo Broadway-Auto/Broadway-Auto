@@ -30,9 +30,14 @@ export function NavLinksLeft() {
         About Us
       </Link>
       {!isLoading && isAdmin && (
-        <Link href="/create" className={linkClass}>
-          Add Vehicle
-        </Link>
+        <>
+          <Link href="/admin/sold" className={linkClass}>
+            Sold
+          </Link>
+          <Link href="/create" className={linkClass}>
+            Add Vehicle
+          </Link>
+        </>
       )}
     </div>
   );
@@ -152,9 +157,14 @@ export function ResponsiveNav() {
                 About Us
               </Link>
               {!isLoading && isAdmin && (
-                <Link href="/create" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                  Add Vehicle
-                </Link>
+                <>
+                  <Link href="/admin/sold" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                    Sold
+                  </Link>
+                  <Link href="/create" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+                    Add Vehicle
+                  </Link>
+                </>
               )}
               <div className="h-px bg-border my-2" />
               {!isLoading && (

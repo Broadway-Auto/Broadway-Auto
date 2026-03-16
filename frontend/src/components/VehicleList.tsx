@@ -27,6 +27,8 @@ type VehicleListProps = {
   showAddLink?: boolean;
   /** Optional title. Default is "Vehicle Inventory". */
   title?: string;
+  /** When true, fetches with includeArchived and shows only archived (sold) vehicles. */
+  archivedOnly?: boolean;
 };
 
 const IMAGE_TOGGLE_STORAGE_KEY = "broadway-auto-list-show-images";
@@ -124,7 +126,7 @@ function getStoredShowImages(): boolean {
   }
 }
 
-export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory" }: VehicleListProps) {
+export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory", archivedOnly = false }: VehicleListProps) {
   const { isAdmin } = useAuth();
   const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
@@ -248,16 +250,17 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   useEffect(() => {
     setIsLoading(true);
-    getVehicles()
+    getVehicles(archivedOnly)
       .then((data) => {
-        setVehicles(data);
+        const list = archivedOnly ? data.filter((v) => v.isArchived) : data;
+        setVehicles(list);
         setIsLoading(false);
       })
       .catch((e) => {
         setError(e instanceof Error ? e.message : "Failed to load vehicles");
         setIsLoading(false);
       });
-  }, []);
+  }, [archivedOnly]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -821,10 +824,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       )}
 
       {!error && isLoading && vehicles.length === 0 && (
-        <p className="text-muted animate-pulse">Loading inventory…</p>
+        <p className="text-muted animate-pulse">{archivedOnly ? "Loading sold vehicles…" : "Loading inventory…"}</p>
       )}
       {!error && !isLoading && vehicles.length === 0 && (
-        <p className="text-muted">No vehicles in inventory yet.</p>
+        <p className="text-muted">{archivedOnly ? "No sold vehicles." : "No vehicles in inventory yet."}</p>
       )}
 
       {!error && vehicles.length > 0 && filteredVehicles.length === 0 && (
