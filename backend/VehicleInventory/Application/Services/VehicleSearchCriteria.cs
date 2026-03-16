@@ -38,5 +38,7 @@ namespace VehicleInventory.Application.Services
         public int? StockNumber { get; init; }
         public string? Description { get; init; }
         public string? Comments { get; init; }
+        /// <summary>When true, include archived (sold) vehicles in search results. Default false excludes them.</summary>
+        public bool IncludeArchived { get; init; }
     }
 }

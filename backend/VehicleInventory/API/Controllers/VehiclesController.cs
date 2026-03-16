@@ -47,11 +47,13 @@ namespace VehicleInventory.API.Controllers
             [FromQuery] int? cylinders,
             [FromQuery] int? stockNumber,
             [FromQuery] string? description,
-            [FromQuery] string? comments
+            [FromQuery] string? comments,
+            [FromQuery] bool includeArchived = false
             )
         {
             var vehicles = await _vehicleService.SearchAsync(new VehicleSearchCriteria
             {
+                IncludeArchived = includeArchived,
                 Make = make,
                 Model = model,
                 Year = year,

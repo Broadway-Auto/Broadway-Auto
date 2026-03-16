@@ -33,6 +33,7 @@ export interface VehicleDto {
   features: string[];
   imageUrls: string[];
   maintenanceRecords: MaintenanceRecordDto[];
+  isArchived?: boolean;
 }
 
 export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";
@@ -73,4 +74,5 @@ export interface Vehicle {
   features: string[];
   imageUrls: string[];
   maintenanceRecords: MaintenanceRecord[];
+  isArchived?: boolean;
 }

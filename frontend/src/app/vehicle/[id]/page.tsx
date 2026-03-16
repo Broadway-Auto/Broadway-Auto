@@ -48,6 +48,7 @@ function vehicleToRequest(v: VehicleDto): CreateVehicleRequest {
     features: v.features ?? [],
     imageUrls: v.imageUrls ?? [],
     maintenanceRecords: (v.maintenanceRecords ?? []).map((r) => ({ date: r.date, description: r.description, mileage: r.mileage })),
+    isArchived: v.isArchived,
   };
 }
 
@@ -528,6 +529,51 @@ export default function VehicleDetailPage() {
           </Link>
           {isAdmin && (
             <div className="flex items-center gap-3">
+              {vehicle.isArchived ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!id) return;
+                    setSectionSaving(true);
+                    try {
+                      const updated = await updateVehicle(id, { ...vehicleToRequest(vehicle), isArchived: false });
+                      setVehicle(updated);
+                      setToastMessage("Restored to inventory");
+                      setTimeout(() => setToastMessage(null), 2000);
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : "Failed to restore");
+                    } finally {
+                      setSectionSaving(false);
+                    }
+                  }}
+                  disabled={sectionSaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-hover disabled:opacity-50 transition-colors"
+                >
+                  {sectionSaving ? "Restoring…" : "Restore to inventory"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!id) return;
+                    setSectionSaving(true);
+                    try {
+                      const updated = await updateVehicle(id, { ...vehicleToRequest(vehicle), isArchived: true });
+                      setVehicle(updated);
+                      setToastMessage("Marked as sold");
+                      setTimeout(() => setToastMessage(null), 2000);
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : "Failed to mark as sold");
+                    } finally {
+                      setSectionSaving(false);
+                    }
+                  }}
+                  disabled={sectionSaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 transition-colors"
+                >
+                  {sectionSaving ? "Saving…" : "Mark as sold"}
+                </button>
+              )}
               <Link
                 href={`/vehicle/${id}/edit`}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
@@ -593,9 +639,16 @@ export default function VehicleDetailPage() {
         <div className="space-y-8">
           {/* Headline: title, price, mileage, share/save */}
           <section className="rounded-xl border border-border bg-card p-6">
-            <h1 className="text-3xl font-bold text-foreground tracking-tight">
-              {title}
-            </h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl font-bold text-foreground tracking-tight">
+                {title}
+              </h1>
+              {vehicle.isArchived && (
+                <span className="rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 px-3 py-1 text-sm font-medium">
+                  Sold
+                </span>
+              )}
+            </div>
             <div className="mt-3 flex flex-wrap items-baseline gap-4">
               <span className="text-2xl font-semibold text-foreground">{formatPrice(vehicle.price)}</span>
               <span className="text-muted">{formatMileage(vehicle.mileage)}</span>

@@ -38,5 +38,6 @@ namespace VehicleInventory.API.Contracts.Requests
         public List<string>? ImageUrls { get; set; }
 
         public List<UpdateMaintenanceRequest>? MaintenanceRecords { get; set; }
+        public bool? IsArchived { get; set; }
     }
 }

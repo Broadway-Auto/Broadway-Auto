@@ -15,9 +15,13 @@ async function ensureOk(res: Response, fallbackMessage: string): Promise<void> {
   throw new Error(detail);
 }
 
-export async function getVehicles(): Promise<VehicleDto[]> {
+export async function getVehicles(includeArchived = false): Promise<VehicleDto[]> {
   try {
-    const res = await fetch(`${API_BASE}/vehicles`, { cache: "no-store" });
+    const params = new URLSearchParams();
+    if (includeArchived) params.set("includeArchived", "true");
+    const qs = params.toString();
+    const url = qs ? `${API_BASE}/vehicles?${qs}` : `${API_BASE}/vehicles`;
+    const res = await fetch(url, { cache: "no-store" });
     await ensureOk(res, "Failed to fetch vehicles");
     return res.json();
   } catch (e) {

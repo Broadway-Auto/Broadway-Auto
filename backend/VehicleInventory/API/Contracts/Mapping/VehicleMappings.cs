@@ -42,7 +42,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Comments = vehicle.Comments,
             Features = vehicle.Features ?? [],
             ImageUrls = [.. vehicle.ImageUrls ?? []],
-            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDocument())]
+            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDocument())],
+            IsArchived = vehicle.IsArchived
         };
 
 
@@ -78,8 +79,8 @@ namespace VehicleInventory.API.Contracts.Mapping
                 StockNumber = doc.StockNumber,
                 Description = doc.Description,
                 Comments = doc.Comments,
-                Features = doc.Features ?? []
-
+                Features = doc.Features ?? [],
+                IsArchived = doc.IsArchived
             };
     
             foreach (var url in doc.ImageUrls ?? [])
@@ -130,7 +131,8 @@ namespace VehicleInventory.API.Contracts.Mapping
             Comments = vehicle.Comments,
             Features = vehicle.Features ?? [],
             ImageUrls = [.. vehicle.ImageUrls ?? []],
-            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto())]
+            MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto())],
+            IsArchived = vehicle.IsArchived
         };
 
 
@@ -246,6 +248,8 @@ namespace VehicleInventory.API.Contracts.Mapping
                 foreach (var m in request.MaintenanceRecords)
                     vehicle.MaintenanceRecords?.Add(m.ToDomain());
             }
+            if (request.IsArchived.HasValue)
+                vehicle.IsArchived = request.IsArchived.Value;
         }
     }
 }

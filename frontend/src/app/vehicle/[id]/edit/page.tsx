@@ -42,6 +42,7 @@ function vehicleToInitialData(v: VehicleDto): CreateVehicleRequest {
       description: r.description,
       mileage: r.mileage,
     })),
+    isArchived: v.isArchived,
   };
 }
 

@@ -32,4 +32,5 @@ export interface CreateVehicleRequest {
   features: string[];
   imageUrls: string[];
   maintenanceRecords: CreateMaintenanceRequest[];
+  isArchived?: boolean;
 }

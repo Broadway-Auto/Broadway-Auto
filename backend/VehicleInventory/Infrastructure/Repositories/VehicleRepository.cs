@@ -30,6 +30,9 @@ namespace VehicleInventory.Infrastructure.Repositories
 
             filter &= filterBuilder.Eq(x => x.Environment, _environment.EnvironmentName); // Ensure we only query documents for the current environment
 
+            if (!criteria.IncludeArchived)
+                filter &= filterBuilder.Ne(x => x.IsArchived, true); // Exclude sold/archived; missing field treated as not archived
+
             if (!string.IsNullOrWhiteSpace(criteria.Make))
                 filter &= filterBuilder.Eq(x => x.Make, criteria.Make);
 

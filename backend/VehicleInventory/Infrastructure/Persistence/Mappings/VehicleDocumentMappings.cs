@@ -36,7 +36,8 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 StockNumber = doc.StockNumber,
                 Description = doc.Description ?? "",
                 Comments = doc.Comments ?? "",
-                Features = doc.Features ?? []
+                Features = doc.Features ?? [],
+                IsArchived = doc.IsArchived
             };
             foreach (var url in doc.ImageUrls ?? [])
                 vehicle.ImageUrls?.Add(url);
@@ -84,7 +85,8 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 Features = domain.Features ?? [],
                 ImageUrls = domain.ImageUrls ?? [],
                 MaintenanceRecords = domain.MaintenanceRecords?.Select(x => x.ToDocument()).ToList() ?? [],
-                UpdatedUtc = DateTime.UtcNow
+                UpdatedUtc = DateTime.UtcNow,
+                IsArchived = domain.IsArchived
             };
     }
 }

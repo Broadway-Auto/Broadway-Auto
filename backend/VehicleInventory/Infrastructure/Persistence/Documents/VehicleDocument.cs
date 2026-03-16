@@ -49,8 +49,6 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
         public DateTime UpdatedUtc { get; set; } // Track when the document was last updated
 
         public string Environment { get; set; } = "DEV"; // Optional field to track which environment the document was created in (e.g., "Development", "Production")
-
+        public bool IsArchived { get; set; }
     }
-
-
 }
