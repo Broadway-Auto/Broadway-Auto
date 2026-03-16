@@ -132,6 +132,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [isLoading, setIsLoading] = useState(true);
   const [showImages, setShowImages] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
+  const [loadedImageUrls, setLoadedImageUrls] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<VehicleFilters>(emptyFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [toolbarHover, setToolbarHover] = useState(false);
@@ -151,9 +152,23 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const activeVehicleId = isHoverCapable
     ? hoveredVehicleId
     : (tappedVehicleId ?? centeredVehicleId);
-  const cycleImageCountRef = useRef(0);
+  const cycleImageUrlsRef = useRef<string[]>([]);
+  const loadedImageUrlsRef = useRef<Set<string>>(new Set());
+  const failedImageUrlsRef = useRef<Set<string>>(new Set());
+  const previousCenteredIdRef = useRef<string | null>(null);
   const inventoryGridRef = useRef<HTMLUListElement>(null);
   const toolbarExpanded = toolbarHover || toolbarPinned;
+
+  const resetCycleState = useCallback(() => {
+    setCycleIndex(0);
+    setPreviousCycleIndex(0);
+    setCrossfadeStep(0);
+  }, []);
+
+  const markImageLoaded = useCallback((url: string) => {
+    loadedImageUrlsRef.current.add(url);
+    setLoadedImageUrls((prev) => (prev.has(url) ? prev : new Set(prev).add(url)));
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(hover: hover)");
@@ -162,6 +177,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
+
+  useEffect(() => {
+    failedImageUrlsRef.current = new Set(failedImageUrls);
+  }, [failedImageUrls]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -314,6 +333,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           bestId = id;
         }
       });
+      if (bestId !== previousCenteredIdRef.current) {
+        previousCenteredIdRef.current = bestId;
+        resetCycleState();
+      }
       setCenteredVehicleId(bestId);
       setTappedVehicleId((t) => (t !== null && t !== bestId ? null : t));
     };
@@ -341,33 +364,30 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
     };
-  }, [isHoverCapable, paginatedVehicles.length]);
+  }, [isHoverCapable, paginatedVehicles.length, resetCycleState]);
 
   useEffect(() => {
     if (!activeVehicleId) return;
-    setCycleIndex(0);
-    setPreviousCycleIndex(0);
-    setCrossfadeStep(0);
     const v = paginatedVehicles.find((x) => x.id === activeVehicleId);
-    const count = v?.imageUrls?.length ?? 0;
-    cycleImageCountRef.current = count;
-    if (count <= 1) return;
+    const urls = v?.imageUrls ?? [];
+    cycleImageUrlsRef.current = urls;
     let intervalId: ReturnType<typeof setInterval> | null = null;
-    const initialTimeout = setTimeout(() => {
+    const advanceWhenNextReady = () => {
+      const urlList = cycleImageUrlsRef.current;
+      const validUrls = urlList.filter(
+        (u) => loadedImageUrlsRef.current.has(u) && !failedImageUrlsRef.current.has(u)
+      );
+      if (validUrls.length <= 1) return;
       setCycleIndex((i) => {
-        const next = (i + 1) % Math.max(1, cycleImageCountRef.current);
+        const next = (i + 1) % validUrls.length;
         setPreviousCycleIndex(i);
         setCrossfadeStep(0);
         return next;
       });
-      intervalId = setInterval(() => {
-        setCycleIndex((i) => {
-          const next = (i + 1) % Math.max(1, cycleImageCountRef.current);
-          setPreviousCycleIndex(i);
-          setCrossfadeStep(0);
-          return next;
-        });
-      }, CYCLE_INTERVAL_MS);
+    };
+    const initialTimeout = setTimeout(() => {
+      advanceWhenNextReady();
+      intervalId = setInterval(advanceWhenNextReady, CYCLE_INTERVAL_MS);
     }, CYCLE_INITIAL_DELAY_MS);
     return () => {
       clearTimeout(initialTimeout);
@@ -391,17 +411,21 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     return () => clearTimeout(t);
   }, [crossfadeStep, cycleIndex]);
 
-  // Prefetch all images for the current page so hover cycling and detail navigation are instant
+  // Prefetch all images for the current page; track loaded/failed so we only cycle to images that are ready
   useEffect(() => {
     paginatedVehicles.forEach((v) => {
       (v.imageUrls ?? []).forEach((url) => {
         const src = toSameOriginImageUrl(url);
         if (!src) return;
         const img = new Image();
+        img.onload = () => markImageLoaded(url);
+        img.onerror = () => {
+          setFailedImageUrls((prev) => new Set(prev).add(url));
+        };
         img.src = src;
       });
     });
-  }, [paginatedVehicles]);
+  }, [paginatedVehicles, markImageLoaded]);
 
   useLayoutEffect(() => {
     if (paginatedVehicles.length === 0) {
@@ -908,18 +932,39 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           {paginatedVehicles.map((v) => {
             const isActive = v.id === activeVehicleId;
             const urls = v.imageUrls ?? [];
-            const imageIndex = isActive && urls.length > 1 ? cycleIndex % urls.length : 0;
-            const imageUrl = urls[imageIndex] ?? urls[0];
+            const validUrls = urls.filter(
+              (u) => loadedImageUrls.has(u) && !failedImageUrls.has(u)
+            );
+            const imagesReady =
+              urls.length === 0 ||
+              urls.every((u) => loadedImageUrls.has(u) || failedImageUrls.has(u));
+            const showCycle =
+              isActive && validUrls.length > 1 && previousCycleIndex !== cycleIndex;
+            const displayIndex = isActive && validUrls.length > 1
+              ? cycleIndex % validUrls.length
+              : 0;
+            const displayUrl = validUrls[displayIndex] ?? validUrls[0];
+            const prevUrl = validUrls[previousCycleIndex % validUrls.length];
+            const currUrl = validUrls[cycleIndex % validUrls.length];
             return (
             <motion.li
               key={v.id}
               variants={cardVariants}
               className="min-h-0 flex"
               data-vehicle-id={v.id}
-              onMouseEnter={() => setHoveredVehicleId(v.id)}
-              onMouseLeave={() => setHoveredVehicleId(null)}
+              onMouseEnter={() => {
+                setHoveredVehicleId(v.id);
+                resetCycleState();
+              }}
+              onMouseLeave={() => {
+                setHoveredVehicleId(null);
+                resetCycleState();
+              }}
               onTouchStart={() => {
-                if (!isHoverCapable) setTappedVehicleId(v.id);
+                if (!isHoverCapable) {
+                  setTappedVehicleId(v.id);
+                  resetCycleState();
+                }
               }}
             >
               <div className="w-full rounded-xl p-[1px] bg-gradient-to-br from-neon-pink to-electric-cyan shadow-sm hover:shadow-lg hover:scale-[1.02] transition-all duration-200 ease-out">
@@ -929,65 +974,53 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   onMouseEnter={() => prefetchVehicle(v.id)}
                   className="flex flex-col flex-1 min-h-0 p-5"
                 >
-                  {/* Square crop; padding-bottom hack for reliable height on iOS Safari */}
+                  {/* Square crop; padding-bottom hack for reliable height on iOS Safari. Wait until all images are loaded before showing so cycling has no flash. */}
                   {showImages && (
                     <div className="w-full flex-shrink-0 mb-4 rounded-lg bg-surface overflow-hidden relative" style={{ paddingBottom: "100%" }}>
                       <div className="absolute inset-0">
-                        {isActive && urls.length > 1 && previousCycleIndex !== cycleIndex ? (
+                        {!imagesReady ? (
+                          <div className="absolute inset-0 flex items-center justify-center bg-muted/30 rounded-lg" aria-hidden>
+                            <svg className="w-8 h-8 text-muted animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden>
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                            </svg>
+                          </div>
+                        ) : validUrls.length === 0 ? (
+                          <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
+                        ) : showCycle && prevUrl && currUrl ? (
                           <>
-                            {(() => {
-                              const prevUrl = urls[previousCycleIndex] ?? urls[0];
-                              const currUrl = urls[cycleIndex] ?? urls[0];
-                              const prevFailed = prevUrl ? failedImageUrls.has(prevUrl) : true;
-                              const currFailed = currUrl ? failedImageUrls.has(currUrl) : true;
-                              const prevOpacity = crossfadeStep === 0 ? 1 : 0;
-                              const currOpacity = crossfadeStep === 0 ? 0 : 1;
-                              return (
-                                <>
-                                  {prevUrl && !prevFailed ? (
-                                    <img
-                                      src={toSameOriginImageUrl(prevUrl)}
-                                      alt=""
-                                      aria-hidden
-                                      className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
-                                      style={{ opacity: prevOpacity, zIndex: 0 }}
-                                      loading="lazy"
-                                      decoding="async"
-                                      onError={() => setFailedImageUrls((prev) => new Set(prev).add(prevUrl))}
-                                    />
-                                  ) : prevFailed ? (
-                                    <span className="absolute inset-0 flex items-center justify-center text-muted text-sm" style={{ opacity: prevOpacity, zIndex: 0 }}>No image</span>
-                                  ) : null}
-                                  {currUrl && !currFailed ? (
-                                    <img
-                                      src={toSameOriginImageUrl(currUrl)}
-                                      alt={`${v.year} ${v.make} ${v.model}`}
-                                      className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
-                                      style={{ opacity: currOpacity, zIndex: 1 }}
-                                      loading="lazy"
-                                      decoding="async"
-                                      onError={() => setFailedImageUrls((prev) => new Set(prev).add(currUrl))}
-                                    />
-                                  ) : currFailed ? (
-                                    <span className="absolute inset-0 flex items-center justify-center text-muted text-sm" style={{ opacity: currOpacity, zIndex: 1 }}>No image</span>
-                                  ) : null}
-                                </>
-                              );
-                            })()}
-                          </>
-                        ) : imageUrl ? (
-                          failedImageUrls.has(imageUrl) ? (
-                            <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
-                          ) : (
                             <img
-                              src={toSameOriginImageUrl(imageUrl)}
-                              alt={`${v.year} ${v.make} ${v.model}`}
-                              className="w-full h-full object-cover object-center block"
+                              src={toSameOriginImageUrl(prevUrl)}
+                              alt=""
+                              aria-hidden
+                              className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
+                              style={{ opacity: crossfadeStep === 0 ? 1 : 0, zIndex: 0 }}
                               loading="lazy"
                               decoding="async"
-                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(imageUrl))}
+                              onLoad={() => markImageLoaded(prevUrl)}
+                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(prevUrl))}
                             />
-                          )
+                            <img
+                              src={toSameOriginImageUrl(currUrl)}
+                              alt={`${v.year} ${v.make} ${v.model}`}
+                              className="image-cycle-fade absolute inset-0 w-full h-full object-cover object-center block"
+                              style={{ opacity: crossfadeStep === 0 ? 0 : 1, zIndex: 1 }}
+                              loading="lazy"
+                              decoding="async"
+                              onLoad={() => markImageLoaded(currUrl)}
+                              onError={() => setFailedImageUrls((prev) => new Set(prev).add(currUrl))}
+                            />
+                          </>
+                        ) : displayUrl ? (
+                          <img
+                            src={toSameOriginImageUrl(displayUrl)}
+                            alt={`${v.year} ${v.make} ${v.model}`}
+                            className="w-full h-full object-cover object-center block"
+                            loading="lazy"
+                            decoding="async"
+                            onLoad={() => markImageLoaded(displayUrl)}
+                            onError={() => setFailedImageUrls((prev) => new Set(prev).add(displayUrl))}
+                          />
                         ) : (
                           <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
                         )}
