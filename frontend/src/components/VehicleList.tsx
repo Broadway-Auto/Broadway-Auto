@@ -1025,6 +1025,20 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                           <span className="flex items-center justify-center w-full h-full text-muted text-sm">No image</span>
                         )}
                       </div>
+                      {validUrls.length > 1 && (
+                        <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10" aria-hidden>
+                          {validUrls.map((_, i) => (
+                            <span
+                              key={i}
+                              className={`h-1.5 rounded-full transition-all duration-200 ${
+                                i === displayIndex
+                                  ? "w-4 bg-white/95 shadow-sm"
+                                  : "w-1.5 bg-white/50"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                   <div className="flex flex-col flex-1 min-h-0">
