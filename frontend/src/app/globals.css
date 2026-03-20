@@ -3,7 +3,7 @@
 /* Class-based dark mode driven by data-theme on <html> */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Broadway Auto – light theme (default) */
+/* Broadway Auto – light theme */
 :root {
   --background: #FFFFFF;
   --foreground: #171717;

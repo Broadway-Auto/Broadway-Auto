@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 const themeScript = `
   (function() {
     var t = localStorage.getItem('broadway-auto-theme');
-    document.documentElement.setAttribute('data-theme', (t === 'dark' || t === 'light') ? t : 'light');
+    document.documentElement.setAttribute('data-theme', (t === 'dark' || t === 'light') ? t : 'dark');
   })();
 `;
 
@@ -53,7 +53,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-theme="dark">
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
