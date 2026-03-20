@@ -8,6 +8,12 @@ import { createVehicle, updateVehicle, uploadVehicleImages } from "../lib/vehicl
 import { SESSION_EXPIRED_MESSAGE } from "../lib/authApi";
 import { MODELS_BY_MAKE } from "../data/modelsByMake";
 import {
+  TRANSMISSION_OPTIONS,
+  FUEL_OPTIONS,
+  DRIVE_OPTIONS,
+  TITLE_OPTIONS,
+} from "../data/vehicleFieldOptions";
+import {
   getCustomMakes,
   addCustomMake,
   getAllCustomModels,
@@ -15,11 +21,6 @@ import {
   getCustomYears,
   addCustomYear,
 } from "../lib/customSuggestions";
-
-const TRANSMISSION_OPTIONS = ["Automatic", "Manual", "CVT", "SemiAutomatic", "DualClutch"] as const;
-const FUEL_OPTIONS = ["Gasoline", "Diesel", "Electric", "Hybrid", "Hydrogen"] as const;
-const DRIVE_OPTIONS = ["FWD", "RWD", "AWD", "4WD"] as const;
-const TITLE_OPTIONS = ["Clean", "Salvage", "Rebuilt", "Branded", "Flood", "Hail", "Lemon", "Junk", "Unknown"] as const;
 
 /** Vehicle makes for Make field autocomplete, ordered by likelihood (popular/common first). */
 const MAKE_OPTIONS = [

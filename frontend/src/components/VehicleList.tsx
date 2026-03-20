@@ -16,6 +16,12 @@ import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { useFavorites } from "./FavoritesProvider";
+import {
+  TRANSMISSION_OPTIONS,
+  FUEL_OPTIONS,
+  DRIVE_OPTIONS,
+  TITLE_OPTIONS,
+} from "../data/vehicleFieldOptions";
 
 const listVariants = {
   hidden: { opacity: 0 },
@@ -55,9 +61,17 @@ export type VehicleFilters = {
   priceMax: string;
   mileageMin: string;
   mileageMax: string;
+  horsepowerMin: string;
+  horsepowerMax: string;
+  torqueMin: string;
+  torqueMax: string;
+  mpgCombinedMin: string;
+  mpgCombinedMax: string;
   transmission: string[];
   fuelType: string[];
   drive: string[];
+  title: string[];
+  cylinders: string[];
   doors: string;
   seats: string;
 };
@@ -71,12 +85,36 @@ const emptyFilters: VehicleFilters = {
   priceMax: "",
   mileageMin: "",
   mileageMax: "",
+  horsepowerMin: "",
+  horsepowerMax: "",
+  torqueMin: "",
+  torqueMax: "",
+  mpgCombinedMin: "",
+  mpgCombinedMax: "",
   transmission: [],
   fuelType: [],
   drive: [],
+  title: [],
+  cylinders: [],
   doors: "",
   seats: "",
 };
+
+/** Cylinder counts to always show in filters (merged with values present in inventory). */
+const STANDARD_CYLINDER_OPTIONS = ["0", "2", "3", "4", "5", "6", "8", "10", "12"];
+
+/** Full scroll lists for doors/seat pickers (0…max), merged with inventory + current filter. */
+const DOOR_PICKER_MAX = 12;
+const SEAT_PICKER_MAX = 20;
+
+/** Non-negative door/seat count for text fields; normalizes to canonical string (no leading zeros). */
+function normalizeDoorSeatInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 2);
+  if (digits === "") return "";
+  const n = parseInt(digits, 10);
+  if (!Number.isFinite(n) || n < 0) return "";
+  return String(n);
+}
 
 const DEFAULT_YEAR_MIN = "1900";
 
@@ -121,10 +159,23 @@ function sanitizeNonNegativeIntInput(raw: string, maxLen = 10): string {
   return raw.replace(/\D/g, "").slice(0, maxLen);
 }
 
+type NonNegativeMinKey =
+  | "priceMin"
+  | "mileageMin"
+  | "horsepowerMin"
+  | "torqueMin"
+  | "mpgCombinedMin";
+type NonNegativeMaxKey =
+  | "priceMax"
+  | "mileageMax"
+  | "horsepowerMax"
+  | "torqueMax"
+  | "mpgCombinedMax";
+
 function applyNonNegativeRangePair(
   prev: VehicleFilters,
-  minKey: "priceMin" | "mileageMin",
-  maxKey: "priceMax" | "mileageMax",
+  minKey: NonNegativeMinKey,
+  maxKey: NonNegativeMaxKey,
   which: "min" | "max",
   rawValue: string
 ): VehicleFilters {
@@ -150,7 +201,10 @@ function countActiveFilters(f: VehicleFilters): number {
   if (!isYearRangeAtDefault(f)) n++;
   if (f.priceMin || f.priceMax) n++;
   if (f.mileageMin || f.mileageMax) n++;
-  n += f.transmission.length + f.fuelType.length + f.drive.length;
+  if (f.horsepowerMin || f.horsepowerMax) n++;
+  if (f.torqueMin || f.torqueMax) n++;
+  if (f.mpgCombinedMin || f.mpgCombinedMax) n++;
+  n += f.transmission.length + f.fuelType.length + f.drive.length + f.title.length + f.cylinders.length;
   if (f.doors) n++;
   if (f.seats) n++;
   return n;
@@ -212,9 +266,38 @@ function filterVehicles(vehicles: VehicleDto[], f: VehicleFilters): VehicleDto[]
       const max = parseInt(f.mileageMax, 10);
       if (!Number.isNaN(max) && max >= 0 && v.mileage > max) return false;
     }
+    if (f.horsepowerMin) {
+      const min = parseInt(f.horsepowerMin, 10);
+      if (!Number.isNaN(min) && min >= 0 && v.horsepower < min) return false;
+    }
+    if (f.horsepowerMax) {
+      const max = parseInt(f.horsepowerMax, 10);
+      if (!Number.isNaN(max) && max >= 0 && v.horsepower > max) return false;
+    }
+    if (f.torqueMin) {
+      const min = parseInt(f.torqueMin, 10);
+      if (!Number.isNaN(min) && min >= 0 && v.torque < min) return false;
+    }
+    if (f.torqueMax) {
+      const max = parseInt(f.torqueMax, 10);
+      if (!Number.isNaN(max) && max >= 0 && v.torque > max) return false;
+    }
+    if (f.mpgCombinedMin) {
+      const min = parseInt(f.mpgCombinedMin, 10);
+      if (!Number.isNaN(min) && min >= 0 && v.mpgCombined < min) return false;
+    }
+    if (f.mpgCombinedMax) {
+      const max = parseInt(f.mpgCombinedMax, 10);
+      if (!Number.isNaN(max) && max >= 0 && v.mpgCombined > max) return false;
+    }
     if (f.transmission.length > 0 && !f.transmission.includes(v.transmission)) return false;
     if (f.fuelType.length > 0 && !f.fuelType.includes(v.fuelType)) return false;
     if (f.drive.length > 0 && !f.drive.includes(v.drive)) return false;
+    if (f.title.length > 0) {
+      const vt = v.title?.trim();
+      if (!vt || !f.title.includes(vt)) return false;
+    }
+    if (f.cylinders.length > 0 && !f.cylinders.includes(String(v.cylinders))) return false;
     if (f.doors && String(v.doors) !== f.doors) return false;
     if (f.seats && String(v.seats) !== f.seats) return false;
     return true;
@@ -270,6 +353,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     vehicle: true,
     ranges: true,
     specs: true,
+    performance: true,
   });
   const [toolbarHover, setToolbarHover] = useState(false);
   const [toolbarPinned, setToolbarPinned] = useState(false);
@@ -416,13 +500,32 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       if (!arr.includes(v.model)) arr.push(v.model);
     });
     modelsByMake.forEach((arr) => arr.sort());
-    const transmissions = [...new Set(vehicles.map((v) => v.transmission).filter(Boolean))].sort();
-    const fuelTypes = [...new Set(vehicles.map((v) => v.fuelType).filter(Boolean))].sort();
-    const drives = [...new Set(vehicles.map((v) => v.drive).filter(Boolean))].sort();
-    const doors = [...new Set(vehicles.map((v) => v.doors).filter((n) => n != null && n > 0))].sort((a, b) => a - b).map(String);
-    const seats = [...new Set(vehicles.map((v) => v.seats).filter((n) => n != null && n > 0))].sort((a, b) => a - b).map(String);
-    return { makes, modelsByMake, transmissions, fuelTypes, drives, doors, seats };
+    const fromInventory = [...new Set(vehicles.map((v) => v.cylinders).filter((n) => n != null && n >= 0))].map(String);
+    const cylinders = [...new Set([...STANDARD_CYLINDER_OPTIONS, ...fromInventory])].sort(
+      (a, b) => parseInt(a, 10) - parseInt(b, 10)
+    );
+    return { makes, modelsByMake, cylinders };
   }, [vehicles]);
+
+  const doorPickerOptions = useMemo(() => {
+    const base = Array.from({ length: DOOR_PICKER_MAX + 1 }, (_, i) => i);
+    const fromInv = vehicles
+      .map((v) => v.doors)
+      .filter((n): n is number => n != null && n >= 0 && n <= 99);
+    const typed = parseInt(filters.doors, 10);
+    const extra = !Number.isNaN(typed) && typed >= 0 ? [typed] : [];
+    return [...new Set([...base, ...fromInv, ...extra])].sort((a, b) => a - b);
+  }, [vehicles, filters.doors]);
+
+  const seatPickerOptions = useMemo(() => {
+    const base = Array.from({ length: SEAT_PICKER_MAX + 1 }, (_, i) => i);
+    const fromInv = vehicles
+      .map((v) => v.seats)
+      .filter((n): n is number => n != null && n >= 0 && n <= 99);
+    const typed = parseInt(filters.seats, 10);
+    const extra = !Number.isNaN(typed) && typed >= 0 ? [typed] : [];
+    return [...new Set([...base, ...fromInv, ...extra])].sort((a, b) => a - b);
+  }, [vehicles, filters.seats]);
 
   const filteredVehicles = useMemo(() => filterVehicles(vehicles, filters), [vehicles, filters]);
 
@@ -594,9 +697,17 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       filters.priceMax !== "" ||
       filters.mileageMin !== "" ||
       filters.mileageMax !== "" ||
+      filters.horsepowerMin !== "" ||
+      filters.horsepowerMax !== "" ||
+      filters.torqueMin !== "" ||
+      filters.torqueMax !== "" ||
+      filters.mpgCombinedMin !== "" ||
+      filters.mpgCombinedMax !== "" ||
       filters.transmission.length > 0 ||
       filters.fuelType.length > 0 ||
       filters.drive.length > 0 ||
+      filters.title.length > 0 ||
+      filters.cylinders.length > 0 ||
       filters.doors !== "" ||
       filters.seats !== "",
     [filters]
@@ -608,7 +719,10 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleArrayFilter = (key: "transmission" | "fuelType" | "drive", value: string) => {
+  const toggleArrayFilter = (
+    key: "transmission" | "fuelType" | "drive" | "title" | "cylinders",
+    value: string
+  ) => {
     setFilters((prev) => {
       const arr = prev[key];
       const next = arr.includes(value) ? arr.filter((x) => x !== value) : [...arr, value];
@@ -930,7 +1044,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     onClick={() => setFilterPanelSections((s) => ({ ...s, specs: !s.specs }))}
                     className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
                   >
-                    <span className="text-sm font-semibold text-foreground">Drivetrain & cabin</span>
+                    <span className="text-sm font-semibold text-foreground">Powertrain, title & cabin</span>
                     <svg
                       className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.specs ? "rotate-180" : ""}`}
                       fill="none"
@@ -945,84 +1059,327 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   {filterPanelSections.specs && (
                     <div className="px-3 pb-3 pt-0 space-y-4 border-t border-border/80">
                       <div className="pt-3 space-y-4">
-                        {unique.transmissions.length > 0 && (
-                          <div>
-                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Transmission</p>
-                            <div className="flex flex-wrap gap-2">
-                              {unique.transmissions.map((t) => (
-                                <FilterChip
-                                  key={t}
-                                  active={filters.transmission.includes(t)}
-                                  onClick={() => toggleArrayFilter("transmission", t)}
-                                >
-                                  {t}
-                                </FilterChip>
-                              ))}
-                            </div>
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Transmission
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {TRANSMISSION_OPTIONS.map((t) => (
+                              <FilterChip
+                                key={t}
+                                active={filters.transmission.includes(t)}
+                                onClick={() => toggleArrayFilter("transmission", t)}
+                              >
+                                {t}
+                              </FilterChip>
+                            ))}
                           </div>
-                        )}
-                        {unique.fuelTypes.length > 0 && (
-                          <div>
-                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Fuel type</p>
-                            <div className="flex flex-wrap gap-2">
-                              {unique.fuelTypes.map((ft) => (
-                                <FilterChip
-                                  key={ft}
-                                  active={filters.fuelType.includes(ft)}
-                                  onClick={() => toggleArrayFilter("fuelType", ft)}
-                                >
-                                  {ft}
-                                </FilterChip>
-                              ))}
-                            </div>
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Fuel type</p>
+                          <div className="flex flex-wrap gap-2">
+                            {FUEL_OPTIONS.map((ft) => (
+                              <FilterChip
+                                key={ft}
+                                active={filters.fuelType.includes(ft)}
+                                onClick={() => toggleArrayFilter("fuelType", ft)}
+                              >
+                                {ft}
+                              </FilterChip>
+                            ))}
                           </div>
-                        )}
-                        {unique.drives.length > 0 && (
-                          <div>
-                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Drive</p>
-                            <div className="flex flex-wrap gap-2">
-                              {unique.drives.map((d) => (
-                                <FilterChip
-                                  key={d}
-                                  active={filters.drive.includes(d)}
-                                  onClick={() => toggleArrayFilter("drive", d)}
-                                >
-                                  {d}
-                                </FilterChip>
-                              ))}
-                            </div>
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Drive</p>
+                          <div className="flex flex-wrap gap-2">
+                            {DRIVE_OPTIONS.map((d) => (
+                              <FilterChip
+                                key={d}
+                                active={filters.drive.includes(d)}
+                                onClick={() => toggleArrayFilter("drive", d)}
+                              >
+                                {d}
+                              </FilterChip>
+                            ))}
                           </div>
-                        )}
-                        <div className="grid grid-cols-2 gap-3">
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Title</p>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Matches vehicles with this title status (same options as the edit form).
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {TITLE_OPTIONS.map((t) => (
+                              <FilterChip
+                                key={t}
+                                active={filters.title.includes(t)}
+                                onClick={() => toggleArrayFilter("title", t)}
+                              >
+                                {t}
+                              </FilterChip>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Cylinders</p>
+                          <div className="flex flex-wrap gap-2">
+                            {unique.cylinders.map((c) => (
+                              <FilterChip
+                                key={c}
+                                active={filters.cylinders.includes(c)}
+                                onClick={() => toggleArrayFilter("cylinders", c)}
+                              >
+                                {c}
+                              </FilterChip>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Doors</label>
+                            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                              Doors
+                            </span>
+                            <p className="text-[10px] text-muted mb-2 leading-snug">
+                              Non-negative count. Use the scroll list (native picker on phones) or type a number.
+                            </p>
+                            <label htmlFor="filter-doors-select" className="sr-only">
+                              Doors — choose from list
+                            </label>
                             <select
+                              id="filter-doors-select"
                               value={filters.doors}
                               onChange={(e) => updateFilter("doors", e.target.value)}
                               className={filterFieldClass}
                             >
                               <option value="">Any</option>
-                              {unique.doors.map((d) => (
-                                <option key={d} value={d}>
-                                  {d}
+                              {doorPickerOptions.map((n) => (
+                                <option key={n} value={String(n)}>
+                                  {n}
                                 </option>
                               ))}
                             </select>
+                            <label
+                              htmlFor="filter-doors-input"
+                              className="mt-2 mb-1 block text-[10px] font-medium text-muted"
+                            >
+                              Or type count
+                            </label>
+                            <input
+                              id="filter-doors-input"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="e.g. 4"
+                              value={filters.doors}
+                              onChange={(e) => updateFilter("doors", normalizeDoorSeatInput(e.target.value))}
+                              className={filterFieldClass}
+                              aria-label="Doors — type count"
+                            />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Seats</label>
+                            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                              Seats
+                            </span>
+                            <p className="text-[10px] text-muted mb-2 leading-snug">
+                              Non-negative count. Use the scroll list (native picker on phones) or type a number.
+                            </p>
+                            <label htmlFor="filter-seats-select" className="sr-only">
+                              Seats — choose from list
+                            </label>
                             <select
+                              id="filter-seats-select"
                               value={filters.seats}
                               onChange={(e) => updateFilter("seats", e.target.value)}
                               className={filterFieldClass}
                             >
                               <option value="">Any</option>
-                              {unique.seats.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
+                              {seatPickerOptions.map((n) => (
+                                <option key={n} value={String(n)}>
+                                  {n}
                                 </option>
                               ))}
                             </select>
+                            <label
+                              htmlFor="filter-seats-input"
+                              className="mt-2 mb-1 block text-[10px] font-medium text-muted"
+                            >
+                              Or type count
+                            </label>
+                            <input
+                              id="filter-seats-input"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="e.g. 5"
+                              value={filters.seats}
+                              onChange={(e) => updateFilter("seats", normalizeDoorSeatInput(e.target.value))}
+                              className={filterFieldClass}
+                              aria-label="Seats — type count"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Performance */}
+                <div className="rounded-xl border border-border bg-surface/40 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setFilterPanelSections((s) => ({ ...s, performance: !s.performance }))}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
+                  >
+                    <span className="text-sm font-semibold text-foreground">Performance & efficiency</span>
+                    <svg
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.performance ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {filterPanelSections.performance && (
+                    <div className="px-3 pb-3 pt-0 space-y-3 border-t border-border/80">
+                      <div className="pt-3 space-y-3">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Horsepower
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Non-negative whole numbers. Min cannot exceed max.
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Min HP"
+                              value={filters.horsepowerMin}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "horsepowerMin", "horsepowerMax", "min", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Minimum horsepower"
+                            />
+                            <span className="text-muted text-sm shrink-0">–</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Max HP"
+                              value={filters.horsepowerMax}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "horsepowerMin", "horsepowerMax", "max", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Maximum horsepower"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Torque (lb-ft)
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Non-negative whole numbers. Min cannot exceed max.
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Min"
+                              value={filters.torqueMin}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "torqueMin", "torqueMax", "min", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Minimum torque"
+                            />
+                            <span className="text-muted text-sm shrink-0">–</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Max"
+                              value={filters.torqueMax}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "torqueMin", "torqueMax", "max", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Maximum torque"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            MPG combined
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Non-negative whole numbers (matches combined MPG on listings). Min cannot exceed max.
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Min MPG"
+                              value={filters.mpgCombinedMin}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(
+                                    prev,
+                                    "mpgCombinedMin",
+                                    "mpgCombinedMax",
+                                    "min",
+                                    e.target.value
+                                  )
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Minimum combined MPG"
+                            />
+                            <span className="text-muted text-sm shrink-0">–</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Max MPG"
+                              value={filters.mpgCombinedMax}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(
+                                    prev,
+                                    "mpgCombinedMin",
+                                    "mpgCombinedMax",
+                                    "max",
+                                    e.target.value
+                                  )
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Maximum combined MPG"
+                            />
                           </div>
                         </div>
                       </div>
