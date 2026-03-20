@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GOOGLE_SEARCH_URL } from "../../config/site";
 
 export default function AboutPage() {
   return (
@@ -16,6 +17,12 @@ export default function AboutPage() {
           </p>
           <p className="text-foreground">
             Browse our inventory, save your favorites, and reach out when you&apos;re ready to find your next ride.
+          </p>
+          <p className="text-foreground">
+            <a href={GOOGLE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">
+              Find us on Google
+            </a>
+            {" "}for directions, hours, and more.
           </p>
         </div>
       </div>

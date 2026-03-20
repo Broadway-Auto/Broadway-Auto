@@ -7,6 +7,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { AuthProvider } from "../components/AuthProvider";
 import { FavoritesProvider } from "../components/FavoritesProvider";
 import { ResponsiveNav } from "../components/NavLinks";
+import { GOOGLE_SEARCH_URL } from "../config/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -80,7 +81,11 @@ export default function RootLayout({
             </main>
             </FavoritesProvider>
             <footer className="border-t border-border py-6 text-center text-sm text-muted">
-              © {new Date().getFullYear()} Broadway Auto. All rights reserved.
+              <span>© {new Date().getFullYear()} Broadway Auto. All rights reserved.</span>
+              {" · "}
+              <a href={GOOGLE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline transition-colors">
+                Find us on Google
+              </a>
             </footer>
           </AuthProvider>
         </ThemeProvider>
