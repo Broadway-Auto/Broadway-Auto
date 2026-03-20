@@ -1,0 +1,85 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using VehicleInventory.API.Contracts.Requests;
+using VehicleInventory.API.Contracts.Responses;
+using VehicleInventory.Infrastructure.Persistence.Documents;
+using VehicleInventory.Infrastructure.Repositories;
+
+namespace VehicleInventory.API.Controllers;
+
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/site")]
+public class SiteController : ControllerBase
+{
+    private readonly IAboutSiteRepository _about;
+    private readonly IHostEnvironment _environment;
+
+    public SiteController(IAboutSiteRepository about, IHostEnvironment environment)
+    {
+        _about = about;
+        _environment = environment;
+    }
+
+    private static AboutSiteDto DefaultDto() => new()
+    {
+        Tagline = "Learn more about Broadway Auto.",
+        IntroParagraphs =
+        [
+            "Broadway Auto is your trusted source for quality pre-owned vehicles. We focus on transparent pricing, thorough inspections, and a straightforward buying experience.",
+            "Browse our inventory, save your favorites, and reach out when you're ready to find your next ride."
+        ],
+        GoogleLinkLead = "Find us on Google",
+        GoogleLinkTail = " for directions, hours, and more."
+    };
+
+    [HttpGet("about")]
+    public async Task<IActionResult> GetAbout(CancellationToken cancellationToken)
+    {
+        var doc = await _about.GetAsync(_environment.EnvironmentName, cancellationToken);
+        if (doc is null)
+            return Ok(DefaultDto());
+
+        return Ok(new AboutSiteDto
+        {
+            Tagline = doc.Tagline,
+            IntroParagraphs = doc.IntroParagraphs ?? [],
+            GoogleLinkLead = string.IsNullOrWhiteSpace(doc.GoogleLinkLead) ? DefaultDto().GoogleLinkLead : doc.GoogleLinkLead,
+            GoogleLinkTail = string.IsNullOrWhiteSpace(doc.GoogleLinkTail) ? DefaultDto().GoogleLinkTail : doc.GoogleLinkTail
+        });
+    }
+
+    [HttpPut("about")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> PutAbout([FromBody] UpdateAboutSiteRequest request, CancellationToken cancellationToken)
+    {
+        var paragraphs = (request.IntroParagraphs ?? [])
+            .Select(p => p?.Trim() ?? "")
+            .Where(p => p.Length > 0)
+            .ToList();
+        if (paragraphs.Count == 0)
+            return BadRequest(new { message = "At least one intro paragraph is required." });
+
+        var doc = new AboutSiteDocument
+        {
+            Tagline = request.Tagline.Trim(),
+            IntroParagraphs = paragraphs,
+            GoogleLinkLead = string.IsNullOrWhiteSpace(request.GoogleLinkLead)
+                ? DefaultDto().GoogleLinkLead
+                : request.GoogleLinkLead.Trim(),
+            GoogleLinkTail = string.IsNullOrWhiteSpace(request.GoogleLinkTail)
+                ? DefaultDto().GoogleLinkTail
+                : request.GoogleLinkTail.Trim()
+        };
+
+        await _about.UpsertAsync(doc, cancellationToken);
+
+        return Ok(new AboutSiteDto
+        {
+            Tagline = doc.Tagline,
+            IntroParagraphs = doc.IntroParagraphs,
+            GoogleLinkLead = doc.GoogleLinkLead,
+            GoogleLinkTail = doc.GoogleLinkTail
+        });
+    }
+}
