@@ -1237,23 +1237,34 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       {!error && filteredVehicles.length > 0 && (
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">
-              {(() => {
-                const total = filteredVehicles.length;
-                const start = total > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
-                const end = total > 0 ? Math.min(start + paginatedVehicles.length - 1, total) : 0;
-                const range = total > 0 ? `${start}–${end} of ${total}` : "0";
-                return (
-                  <>
-                    Showing {range} vehicle{total !== 1 ? "s" : ""}
-                    {hasActiveFilters && vehicles.length !== total ? (
-                      <> <span className="opacity-90">(filtered from {vehicles.length})</span></>
-                    ) : null}
-                    {totalPages > 1 ? <> · Page {currentPage} of {totalPages}</> : null}
-                  </>
-                );
-              })()}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+              <p className="m-0">
+                {(() => {
+                  const total = filteredVehicles.length;
+                  const start = total > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+                  const end = total > 0 ? Math.min(start + paginatedVehicles.length - 1, total) : 0;
+                  const range = total > 0 ? `${start}–${end} of ${total}` : "0";
+                  return (
+                    <>
+                      Showing {range} vehicle{total !== 1 ? "s" : ""}
+                      {hasActiveFilters && vehicles.length !== total ? (
+                        <> <span className="opacity-90">(filtered from {vehicles.length})</span></>
+                      ) : null}
+                      {totalPages > 1 ? <> · Page {currentPage} of {totalPages}</> : null}
+                    </>
+                  );
+                })()}
+              </p>
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="shrink-0 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-surface-hover hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
+                >
+                  Reset filters
+                </button>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm text-muted">
               <span>Show</span>
