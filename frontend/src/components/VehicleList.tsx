@@ -74,6 +74,10 @@ export type VehicleFilters = {
   cylinders: string[];
   doors: string;
   seats: string;
+  /** Exterior paint / finish — OR match, case-insensitive (values from current inventory). */
+  exterior: string[];
+  /** Interior upholstery / trim — OR match, case-insensitive. */
+  interior: string[];
 };
 
 const emptyFilters: VehicleFilters = {
@@ -98,6 +102,8 @@ const emptyFilters: VehicleFilters = {
   cylinders: [],
   doors: "",
   seats: "",
+  exterior: [],
+  interior: [],
 };
 
 /** Cylinder counts to always show in filters (merged with values present in inventory). */
@@ -114,6 +120,24 @@ function normalizeDoorSeatInput(raw: string): string {
   const n = parseInt(digits, 10);
   if (!Number.isFinite(n) || n < 0) return "";
   return String(n);
+}
+
+/** Normalize color strings for comparison (trim, lowercase, collapse spaces). */
+function normalizeColorKey(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Unique exterior/interior labels from inventory; merge case/whitespace variants. */
+function uniqueColorLabels(vehicles: VehicleDto[], field: "exterior" | "interior"): string[] {
+  const map = new Map<string, string>();
+  for (const v of vehicles) {
+    const raw = field === "exterior" ? v.exterior : v.interior;
+    const t = raw?.trim();
+    if (!t) continue;
+    const key = normalizeColorKey(t);
+    if (!map.has(key)) map.set(key, t);
+  }
+  return [...map.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
 const DEFAULT_YEAR_MIN = "1900";
@@ -204,7 +228,14 @@ function countActiveFilters(f: VehicleFilters): number {
   if (f.horsepowerMin || f.horsepowerMax) n++;
   if (f.torqueMin || f.torqueMax) n++;
   if (f.mpgCombinedMin || f.mpgCombinedMax) n++;
-  n += f.transmission.length + f.fuelType.length + f.drive.length + f.title.length + f.cylinders.length;
+  n +=
+    f.transmission.length +
+    f.fuelType.length +
+    f.drive.length +
+    f.title.length +
+    f.cylinders.length +
+    f.exterior.length +
+    f.interior.length;
   if (f.doors) n++;
   if (f.seats) n++;
   return n;
@@ -298,6 +329,14 @@ function filterVehicles(vehicles: VehicleDto[], f: VehicleFilters): VehicleDto[]
       if (!vt || !f.title.includes(vt)) return false;
     }
     if (f.cylinders.length > 0 && !f.cylinders.includes(String(v.cylinders))) return false;
+    if (f.exterior.length > 0) {
+      const ve = normalizeColorKey(v.exterior ?? "");
+      if (!ve || !f.exterior.some((pick) => normalizeColorKey(pick) === ve)) return false;
+    }
+    if (f.interior.length > 0) {
+      const vi = normalizeColorKey(v.interior ?? "");
+      if (!vi || !f.interior.some((pick) => normalizeColorKey(pick) === vi)) return false;
+    }
     if (f.doors && String(v.doors) !== f.doors) return false;
     if (f.seats && String(v.seats) !== f.seats) return false;
     return true;
@@ -353,6 +392,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     vehicle: true,
     ranges: true,
     specs: true,
+    colors: true,
     performance: true,
   });
   const [toolbarHover, setToolbarHover] = useState(false);
@@ -490,6 +530,13 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [filtersOpen]);
 
+  useEffect(() => {
+    if (!filtersOpen) {
+      setToolbarPinned(false);
+      setToolbarHover(false);
+    }
+  }, [filtersOpen]);
+
   const unique = useMemo(() => {
     const makes = [...new Set(vehicles.map((v) => v.make).filter(Boolean))].sort();
     const modelsByMake = new Map<string, string[]>();
@@ -504,7 +551,9 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     const cylinders = [...new Set([...STANDARD_CYLINDER_OPTIONS, ...fromInventory])].sort(
       (a, b) => parseInt(a, 10) - parseInt(b, 10)
     );
-    return { makes, modelsByMake, cylinders };
+    const exteriorColors = uniqueColorLabels(vehicles, "exterior");
+    const interiorColors = uniqueColorLabels(vehicles, "interior");
+    return { makes, modelsByMake, cylinders, exteriorColors, interiorColors };
   }, [vehicles]);
 
   const doorPickerOptions = useMemo(() => {
@@ -708,6 +757,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       filters.drive.length > 0 ||
       filters.title.length > 0 ||
       filters.cylinders.length > 0 ||
+      filters.exterior.length > 0 ||
+      filters.interior.length > 0 ||
       filters.doors !== "" ||
       filters.seats !== "",
     [filters]
@@ -720,7 +771,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   };
 
   const toggleArrayFilter = (
-    key: "transmission" | "fuelType" | "drive" | "title" | "cylinders",
+    key: "transmission" | "fuelType" | "drive" | "title" | "cylinders" | "exterior" | "interior",
     value: string
   ) => {
     setFilters((prev) => {
@@ -1220,6 +1271,78 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                             />
                           </div>
                         </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Colors */}
+                <div className="rounded-xl border border-border bg-surface/40 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setFilterPanelSections((s) => ({ ...s, colors: !s.colors }))}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
+                  >
+                    <span className="text-sm font-semibold text-foreground">Colors</span>
+                    <svg
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.colors ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {filterPanelSections.colors && (
+                    <div className="px-3 pb-3 pt-0 space-y-4 border-t border-border/80">
+                      <div className="pt-3 space-y-4">
+                        <p className="text-[10px] text-muted leading-snug">
+                          Choose one or more colors per row. Matching ignores case. Options come from vehicles in this
+                          list (same fields as <span className="font-medium text-foreground/90">Body & interior</span>{" "}
+                          on the edit form).
+                        </p>
+                        {unique.exteriorColors.length > 0 ? (
+                          <div>
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                              Exterior
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {unique.exteriorColors.map((c) => (
+                                <FilterChip
+                                  key={normalizeColorKey(c)}
+                                  active={filters.exterior.some((p) => normalizeColorKey(p) === normalizeColorKey(c))}
+                                  onClick={() => toggleArrayFilter("exterior", c)}
+                                >
+                                  {c}
+                                </FilterChip>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted">No exterior colors in the current inventory.</p>
+                        )}
+                        {unique.interiorColors.length > 0 ? (
+                          <div>
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                              Interior
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {unique.interiorColors.map((c) => (
+                                <FilterChip
+                                  key={normalizeColorKey(c)}
+                                  active={filters.interior.some((p) => normalizeColorKey(p) === normalizeColorKey(c))}
+                                  onClick={() => toggleArrayFilter("interior", c)}
+                                >
+                                  {c}
+                                </FilterChip>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted">No interior colors in the current inventory.</p>
+                        )}
                       </div>
                     </div>
                   )}
