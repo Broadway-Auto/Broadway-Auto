@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { motion } from "framer-motion";
 import { VehicleDto } from "../models/Vehicle";
 import { getVehicles, prefetchVehicle, deleteVehicle } from "../lib/vehicleApi";
@@ -70,6 +78,111 @@ const emptyFilters: VehicleFilters = {
   seats: "",
 };
 
+const DEFAULT_YEAR_MIN = "1900";
+
+function getCurrentYearString(): string {
+  return String(new Date().getFullYear());
+}
+
+/** Neutral year span: 1900 through the current calendar year (shown by default & after Clear). */
+function getDefaultFilters(): VehicleFilters {
+  return {
+    ...emptyFilters,
+    yearMin: DEFAULT_YEAR_MIN,
+    yearMax: getCurrentYearString(),
+  };
+}
+
+function isYearRangeAtDefault(f: VehicleFilters): boolean {
+  return f.yearMin === DEFAULT_YEAR_MIN && f.yearMax === getCurrentYearString();
+}
+
+/** Years for native select / mobile wheel picker (newest first). */
+function buildYearPickerOptions(maxYear: number): number[] {
+  const out: number[] = [];
+  for (let y = maxYear; y >= 1900; y--) out.push(y);
+  return out;
+}
+
+function applyYearFilterChange(prev: VehicleFilters, key: "yearMin" | "yearMax", value: string): VehicleFilters {
+  let yearMin = key === "yearMin" ? value : prev.yearMin;
+  let yearMax = key === "yearMax" ? value : prev.yearMax;
+  const minY = parseInt(yearMin, 10);
+  const maxY = parseInt(yearMax, 10);
+  if (!Number.isNaN(minY) && !Number.isNaN(maxY) && minY > maxY) {
+    if (key === "yearMin") yearMax = yearMin;
+    else yearMin = yearMax;
+  }
+  return { ...prev, yearMin, yearMax };
+}
+
+/** Strip non-digits; empty allowed. Enforces non-negative integers in the filter state. */
+function sanitizeNonNegativeIntInput(raw: string, maxLen = 10): string {
+  return raw.replace(/\D/g, "").slice(0, maxLen);
+}
+
+function applyNonNegativeRangePair(
+  prev: VehicleFilters,
+  minKey: "priceMin" | "mileageMin",
+  maxKey: "priceMax" | "mileageMax",
+  which: "min" | "max",
+  rawValue: string
+): VehicleFilters {
+  const value = sanitizeNonNegativeIntInput(rawValue);
+  const next = { ...prev, [which === "min" ? minKey : maxKey]: value };
+  const minStr = next[minKey];
+  const maxStr = next[maxKey];
+  if (minStr === "" || maxStr === "") return next;
+  const minV = parseInt(minStr, 10);
+  const maxV = parseInt(maxStr, 10);
+  if (Number.isNaN(minV) || Number.isNaN(maxV)) return next;
+  if (minV > maxV) {
+    if (which === "min") return { ...next, [maxKey]: minStr };
+    return { ...next, [minKey]: maxStr };
+  }
+  return next;
+}
+
+function countActiveFilters(f: VehicleFilters): number {
+  let n = 0;
+  if (f.make) n++;
+  if (f.model) n++;
+  if (!isYearRangeAtDefault(f)) n++;
+  if (f.priceMin || f.priceMax) n++;
+  if (f.mileageMin || f.mileageMax) n++;
+  n += f.transmission.length + f.fuelType.length + f.drive.length;
+  if (f.doors) n++;
+  if (f.seats) n++;
+  return n;
+}
+
+const filterFieldClass =
+  "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/35 focus:border-primary/40";
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-3 py-1.5 text-xs font-medium border transition-all duration-150 ${
+        active
+          ? "border-primary bg-primary/15 text-primary ring-1 ring-primary/30"
+          : "border-border bg-surface text-foreground hover:border-muted hover:bg-surface-hover"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function filterVehicles(vehicles: VehicleDto[], f: VehicleFilters): VehicleDto[] {
   return vehicles.filter((v) => {
     if (f.make && v.make !== f.make) return false;
@@ -85,19 +198,19 @@ function filterVehicles(vehicles: VehicleDto[], f: VehicleFilters): VehicleDto[]
     }
     if (f.priceMin) {
       const min = parseInt(f.priceMin, 10);
-      if (!Number.isNaN(min) && v.price < min) return false;
+      if (!Number.isNaN(min) && min >= 0 && v.price < min) return false;
     }
     if (f.priceMax) {
       const max = parseInt(f.priceMax, 10);
-      if (!Number.isNaN(max) && v.price > max) return false;
+      if (!Number.isNaN(max) && max >= 0 && v.price > max) return false;
     }
     if (f.mileageMin) {
       const min = parseInt(f.mileageMin, 10);
-      if (!Number.isNaN(min) && v.mileage < min) return false;
+      if (!Number.isNaN(min) && min >= 0 && v.mileage < min) return false;
     }
     if (f.mileageMax) {
       const max = parseInt(f.mileageMax, 10);
-      if (!Number.isNaN(max) && v.mileage > max) return false;
+      if (!Number.isNaN(max) && max >= 0 && v.mileage > max) return false;
     }
     if (f.transmission.length > 0 && !f.transmission.includes(v.transmission)) return false;
     if (f.fuelType.length > 0 && !f.fuelType.includes(v.fuelType)) return false;
@@ -151,8 +264,13 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
   const [showImages, setShowImages] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set());
   const [loadedImageUrls, setLoadedImageUrls] = useState<Set<string>>(new Set());
-  const [filters, setFilters] = useState<VehicleFilters>(emptyFilters);
+  const [filters, setFilters] = useState<VehicleFilters>(() => getDefaultFilters());
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterPanelSections, setFilterPanelSections] = useState({
+    vehicle: true,
+    ranges: true,
+    specs: true,
+  });
   const [toolbarHover, setToolbarHover] = useState(false);
   const [toolbarPinned, setToolbarPinned] = useState(false);
   const [toolbarTop, setToolbarTop] = useState<number | null>(null);
@@ -464,12 +582,14 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     };
   }, [paginatedVehicles.length, updateToolbarPosition]);
 
+  const yearInputMax = new Date().getFullYear();
+  const yearPickerOptions = useMemo(() => buildYearPickerOptions(yearInputMax), [yearInputMax]);
+
   const hasActiveFilters = useMemo(
     () =>
       filters.make !== "" ||
       filters.model !== "" ||
-      filters.yearMin !== "" ||
-      filters.yearMax !== "" ||
+      !isYearRangeAtDefault(filters) ||
       filters.priceMin !== "" ||
       filters.priceMax !== "" ||
       filters.mileageMin !== "" ||
@@ -481,6 +601,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
       filters.seats !== "",
     [filters]
   );
+
+  const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
 
   const updateFilter = <K extends keyof VehicleFilters>(key: K, value: VehicleFilters[K]) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -494,7 +616,7 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
     });
   };
 
-  const clearFilters = () => setFilters(emptyFilters);
+  const clearFilters = () => setFilters(getDefaultFilters());
 
   const handleToggleImages = () => {
     const next = !showImages;
@@ -508,30 +630,52 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
   return (
     <div className="relative">
-      {/* Backdrop: click to close aside */}
+      {/* Backdrop */}
       {!error && vehicles.length > 0 && filtersOpen && (
         <button
           type="button"
           onClick={() => setFiltersOpen(false)}
-          className="fixed inset-0 z-30 bg-foreground/20 backdrop-blur-[1px]"
+          className="fixed inset-0 z-30 bg-foreground/35 backdrop-blur-sm"
           aria-label="Close filters"
         />
       )}
 
-      {/* Left aside: expands from left to right, scrollable filter form */}
+      {/* Filter drawer */}
       {!error && vehicles.length > 0 && (
         <aside
           className="fixed left-0 top-0 bottom-0 z-40 overflow-hidden transition-[width] duration-300 ease-out"
-          style={{ width: filtersOpen ? 320 : 0 }}
+          style={{ width: filtersOpen ? "min(100vw - 0.5rem, 420px)" : 0 }}
           aria-hidden={!filtersOpen}
         >
-          <div className="h-full w-[320px] border-r border-border bg-card shadow-xl flex flex-col">
-            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-border">
-              <span className="font-medium text-foreground">Filters</span>
+          <div
+            className="h-full w-[min(100vw-0.5rem,420px)] max-w-[100vw] border-r border-border bg-card/98 backdrop-blur-md shadow-2xl flex flex-col"
+            style={{ boxShadow: "4px 0 24px -4px rgb(0 0 0 / 0.12)" }}
+          >
+            {/* Accent edge */}
+            <div
+              className="absolute right-0 top-0 bottom-0 w-px bg-gradient-to-b from-neon-pink via-electric-cyan to-neon-violet opacity-80 pointer-events-none"
+              aria-hidden
+            />
+            <div className="flex items-start justify-between gap-3 shrink-0 px-4 pt-4 pb-3 border-b border-border bg-card/80">
+              <div>
+                <h2 className="font-heading text-base font-semibold text-foreground tracking-tight">Filter inventory</h2>
+                <p className="text-xs text-muted mt-0.5">
+                  {activeFilterCount > 0 ? (
+                    <>
+                      <span className="text-primary font-medium">{activeFilterCount}</span> active
+                      {hasActiveFilters && vehicles.length !== filteredVehicles.length ? (
+                        <> · {filteredVehicles.length} match</>
+                      ) : null}
+                    </>
+                  ) : (
+                    "Narrow results by vehicle details"
+                  )}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover"
+                className="shrink-0 p-2 rounded-xl text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
                 aria-label="Close filters"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -539,191 +683,380 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 </svg>
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto min-h-0">
-              <div className="p-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted">Make</label>
-                    <select
-                      value={filters.make}
-                      onChange={(e) => {
-                        updateFilter("make", e.target.value);
-                        updateFilter("model", "");
-                      }}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    >
-                      <option value="">Any</option>
-                      {unique.makes.map((m) => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted">Model</label>
-                    <select
-                      value={filters.model}
-                      onChange={(e) => updateFilter("model", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    >
-                      <option value="">Any</option>
-                      {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Year</label>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={filters.yearMin}
-                      onChange={(e) => updateFilter("yearMin", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                    <span className="text-muted shrink-0">–</span>
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={filters.yearMax}
-                      onChange={(e) => updateFilter("yearMax", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Price ($)</label>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={filters.priceMin}
-                      onChange={(e) => updateFilter("priceMin", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                    <span className="text-muted shrink-0">–</span>
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={filters.priceMax}
-                      onChange={(e) => updateFilter("priceMax", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Mileage</label>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={filters.mileageMin}
-                      onChange={(e) => updateFilter("mileageMin", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                    <span className="text-muted shrink-0">–</span>
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={filters.mileageMax}
-                      onChange={(e) => updateFilter("mileageMax", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Transmission</label>
-                  <div className="flex flex-wrap gap-3">
-                    {unique.transmissions.map((t) => (
-                      <label key={t} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={filters.transmission.includes(t)}
-                          onChange={() => toggleArrayFilter("transmission", t)}
-                          className="rounded border-border"
-                        />
-                        {t}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Fuel type</label>
-                  <div className="flex flex-wrap gap-3">
-                    {unique.fuelTypes.map((ft) => (
-                      <label key={ft} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={filters.fuelType.includes(ft)}
-                          onChange={() => toggleArrayFilter("fuelType", ft)}
-                          className="rounded border-border"
-                        />
-                        {ft}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted">Drive</label>
-                  <div className="flex flex-wrap gap-3">
-                    {unique.drives.map((d) => (
-                      <label key={d} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={filters.drive.includes(d)}
-                          onChange={() => toggleArrayFilter("drive", d)}
-                          className="rounded border-border"
-                        />
-                        {d}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted">Doors</label>
-                    <select
-                      value={filters.doors}
-                      onChange={(e) => updateFilter("doors", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    >
-                      <option value="">Any</option>
-                      {unique.doors.map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted">Seats</label>
-                    <select
-                      value={filters.seats}
-                      onChange={(e) => updateFilter("seats", e.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
-                    >
-                      <option value="">Any</option>
-                      {unique.seats.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                {hasActiveFilters && (
+
+            <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
+              <div className="p-4 space-y-3">
+                {/* Vehicle */}
+                <div className="rounded-xl border border-border bg-surface/40 overflow-hidden">
                   <button
                     type="button"
-                    onClick={clearFilters}
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-hover"
+                    onClick={() => setFilterPanelSections((s) => ({ ...s, vehicle: !s.vehicle }))}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
                   >
-                    Clear filters
+                    <span className="text-sm font-semibold text-foreground">Vehicle</span>
+                    <svg
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.vehicle ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
                   </button>
-                )}
+                  {filterPanelSections.vehicle && (
+                    <div className="px-3 pb-3 pt-0 space-y-3 border-t border-border/80">
+                      <div className="grid grid-cols-1 gap-3 pt-3">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Make</label>
+                          <select
+                            value={filters.make}
+                            onChange={(e) => {
+                              updateFilter("make", e.target.value);
+                              updateFilter("model", "");
+                            }}
+                            className={filterFieldClass}
+                          >
+                            <option value="">Any make</option>
+                            {unique.makes.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Model</label>
+                          <select
+                            value={filters.model}
+                            onChange={(e) => updateFilter("model", e.target.value)}
+                            disabled={!filters.make}
+                            className={`${filterFieldClass} disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            <option value="">{filters.make ? "Any model" : "Select make first"}</option>
+                            {(filters.make ? unique.modelsByMake.get(filters.make) ?? [] : []).map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Year range
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Pick from scrollable lists—on phones this opens the native year picker.
+                          </p>
+                          <div className="flex gap-2 items-end">
+                            <div className="flex-1 min-w-0">
+                              <label
+                                htmlFor="filter-year-min"
+                                className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted"
+                              >
+                                From
+                              </label>
+                              <select
+                                id="filter-year-min"
+                                value={filters.yearMin}
+                                onChange={(e) =>
+                                  setFilters((prev) => applyYearFilterChange(prev, "yearMin", e.target.value))
+                                }
+                                className={filterFieldClass}
+                              >
+                                {yearPickerOptions.map((y) => (
+                                  <option key={`min-${y}`} value={String(y)}>
+                                    {y}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <span className="text-muted text-sm shrink-0 pb-2.5" aria-hidden>
+                              –
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <label
+                                htmlFor="filter-year-max"
+                                className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted"
+                              >
+                                To
+                              </label>
+                              <select
+                                id="filter-year-max"
+                                value={filters.yearMax}
+                                onChange={(e) =>
+                                  setFilters((prev) => applyYearFilterChange(prev, "yearMax", e.target.value))
+                                }
+                                className={filterFieldClass}
+                              >
+                                {yearPickerOptions.map((y) => (
+                                  <option key={`max-${y}`} value={String(y)}>
+                                    {y}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Price & mileage */}
+                <div className="rounded-xl border border-border bg-surface/40 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setFilterPanelSections((s) => ({ ...s, ranges: !s.ranges }))}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
+                  >
+                    <span className="text-sm font-semibold text-foreground">Price & mileage</span>
+                    <svg
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.ranges ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {filterPanelSections.ranges && (
+                    <div className="px-3 pb-3 pt-0 space-y-3 border-t border-border/80">
+                      <div className="pt-3 space-y-3">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Price (USD)
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Whole dollars only, 0 or greater. Min cannot exceed max.
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <div className="relative flex-1">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted pointer-events-none select-none">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                autoComplete="off"
+                                placeholder="Min"
+                                value={filters.priceMin}
+                                onChange={(e) =>
+                                  setFilters((prev) =>
+                                    applyNonNegativeRangePair(prev, "priceMin", "priceMax", "min", e.target.value)
+                                  )
+                                }
+                                className={`${filterFieldClass} pl-7`}
+                                aria-label="Minimum price in dollars"
+                              />
+                            </div>
+                            <span className="text-muted text-sm shrink-0">–</span>
+                            <div className="relative flex-1">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted pointer-events-none select-none">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                autoComplete="off"
+                                placeholder="Max"
+                                value={filters.priceMax}
+                                onChange={(e) =>
+                                  setFilters((prev) =>
+                                    applyNonNegativeRangePair(prev, "priceMin", "priceMax", "max", e.target.value)
+                                  )
+                                }
+                                className={`${filterFieldClass} pl-7`}
+                                aria-label="Maximum price in dollars"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Mileage
+                          </label>
+                          <p className="text-[10px] text-muted mb-2 leading-snug">
+                            Whole miles, 0 or greater. Min cannot exceed max.
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Min mi"
+                              value={filters.mileageMin}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "mileageMin", "mileageMax", "min", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Minimum mileage"
+                            />
+                            <span className="text-muted text-sm shrink-0">–</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="off"
+                              placeholder="Max mi"
+                              value={filters.mileageMax}
+                              onChange={(e) =>
+                                setFilters((prev) =>
+                                  applyNonNegativeRangePair(prev, "mileageMin", "mileageMax", "max", e.target.value)
+                                )
+                              }
+                              className={filterFieldClass}
+                              aria-label="Maximum mileage"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Drivetrain & cabin */}
+                <div className="rounded-xl border border-border bg-surface/40 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setFilterPanelSections((s) => ({ ...s, specs: !s.specs }))}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface-hover/60 transition-colors"
+                  >
+                    <span className="text-sm font-semibold text-foreground">Drivetrain & cabin</span>
+                    <svg
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${filterPanelSections.specs ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {filterPanelSections.specs && (
+                    <div className="px-3 pb-3 pt-0 space-y-4 border-t border-border/80">
+                      <div className="pt-3 space-y-4">
+                        {unique.transmissions.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Transmission</p>
+                            <div className="flex flex-wrap gap-2">
+                              {unique.transmissions.map((t) => (
+                                <FilterChip
+                                  key={t}
+                                  active={filters.transmission.includes(t)}
+                                  onClick={() => toggleArrayFilter("transmission", t)}
+                                >
+                                  {t}
+                                </FilterChip>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {unique.fuelTypes.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Fuel type</p>
+                            <div className="flex flex-wrap gap-2">
+                              {unique.fuelTypes.map((ft) => (
+                                <FilterChip
+                                  key={ft}
+                                  active={filters.fuelType.includes(ft)}
+                                  onClick={() => toggleArrayFilter("fuelType", ft)}
+                                >
+                                  {ft}
+                                </FilterChip>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {unique.drives.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Drive</p>
+                            <div className="flex flex-wrap gap-2">
+                              {unique.drives.map((d) => (
+                                <FilterChip
+                                  key={d}
+                                  active={filters.drive.includes(d)}
+                                  onClick={() => toggleArrayFilter("drive", d)}
+                                >
+                                  {d}
+                                </FilterChip>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Doors</label>
+                            <select
+                              value={filters.doors}
+                              onChange={(e) => updateFilter("doors", e.target.value)}
+                              className={filterFieldClass}
+                            >
+                              <option value="">Any</option>
+                              {unique.doors.map((d) => (
+                                <option key={d} value={d}>
+                                  {d}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Seats</label>
+                            <select
+                              value={filters.seats}
+                              onChange={(e) => updateFilter("seats", e.target.value)}
+                              className={filterFieldClass}
+                            >
+                              <option value="">Any</option>
+                              {unique.seats.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+            </div>
+
+            <div className="shrink-0 border-t border-border bg-card/95 backdrop-blur-sm p-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={!hasActiveFilters}
+                className="order-2 sm:order-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="order-1 sm:order-2 flex-1 rounded-xl bg-primary text-toolbar-accent-foreground px-4 py-2.5 text-sm font-semibold hover:bg-toolbar-accent-hover transition-colors shadow-sm"
+              >
+                View results
+                {activeFilterCount > 0 ? (
+                  <span className="ml-1.5 tabular-nums opacity-90">({filteredVehicles.length})</span>
+                ) : null}
+              </button>
             </div>
           </div>
         </aside>
       )}
 
-      {/* Free-floating toolbar: fixed to viewport left, below header */}
+      {/* Floating list toolbar */}
       {!error && vehicles.length > 0 && !filtersOpen && (
         <div
           className="fixed left-2 sm:left-3 z-50"
@@ -731,92 +1064,141 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           role="presentation"
         >
           <div
-            className={`flex flex-col rounded-xl border border-border bg-card shadow-lg overflow-hidden transition-[width] duration-300 ease-out ${
-              toolbarExpanded ? "w-44" : "w-12"
+            className={`group/toolbar flex flex-col rounded-2xl overflow-hidden transition-[width] duration-300 ease-out border border-border/90 bg-card/95 backdrop-blur-md shadow-xl ${
+              toolbarExpanded ? "w-[11.25rem]" : "w-[3.25rem]"
             }`}
+            style={{ boxShadow: "0 8px 30px -8px rgba(0,0,0,0.22)" }}
             onMouseEnter={() => setToolbarHover(true)}
             onMouseLeave={() => setToolbarHover(false)}
             role="toolbar"
+            aria-label="Inventory tools"
           >
             <button
               type="button"
               onClick={() => setFiltersOpen((o) => !o)}
-              className={`inline-flex items-center rounded-t-xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
-              } ${
-                filtersOpen
-                  ? "bg-surface text-foreground"
-                  : "text-foreground hover:bg-surface-hover"
-              }`}
+              title={hasActiveFilters ? `Filters — ${activeFilterCount} active` : "Open filters"}
+              className={`relative inline-flex items-center rounded-t-2xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center gap-0 px-0"
+              } text-foreground hover:bg-surface-hover`}
               aria-expanded={filtersOpen}
-              aria-label={hasActiveFilters ? "Filters (active)" : "Filters"}
+              aria-label={
+                hasActiveFilters
+                  ? `Open filters, ${activeFilterCount} active`
+                  : "Open filters"
+              }
             >
-              {hasActiveFilters ? (
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                  <path fillRule="evenodd" d="M3.792 2.938A49.069 49.069 0 0112 2.25c2.797 0 5.54.236 8.208.688a.75.75 0 01.02 1.451l-3.872 3.877a.75.75 0 01-.02.02L8.28 13.47l-3.96 4.177a.75.75 0 01-1.1.038L2.372 9.61a.75.75 0 01.42-1.352z" clipRule="evenodd" />
+              <span className="relative inline-flex shrink-0 w-9 h-9 items-center justify-center rounded-lg bg-surface-hover/80 text-electric-cyan">
+                <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                  />
                 </svg>
-              ) : (
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-              )}
-              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Filters</span>
+                {activeFilterCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-toolbar-accent-foreground tabular-nums shadow-sm">
+                    {activeFilterCount > 99 ? "99+" : activeFilterCount}
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
+                  toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
+                }`}
+              >
+                <span className="block text-left leading-tight">
+                  <span className="block">Filters</span>
+                  {hasActiveFilters ? (
+                    <span className="block text-[11px] font-normal text-muted">{activeFilterCount} active</span>
+                  ) : null}
+                </span>
+              </span>
             </button>
-            <div className="h-px bg-border" aria-hidden />
+            <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
             <button
               type="button"
               onClick={handleToggleImages}
+              title={showImages ? "Hide listing images" : "Show listing images"}
               className={`inline-flex items-center py-3 text-sm font-medium text-foreground hover:bg-surface-hover whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
               }`}
               aria-pressed={showImages}
               aria-label={showImages ? "Hide images (list only)" : "Show images"}
             >
-              {showImages ? (
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.997 0 9.6.722 13.5 2.252-1.968 1.928-3.96 3.09-6.191 4.241M6.228 6.228 3 3m3.228 3.228 3.228 3.228m3.228 3.228 3.228 3.228M3 3l3.228 3.228m12.772 0L21 21M3 21 21 3" />
-                </svg>
-              )}
-              <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[6rem] opacity-100" : "max-w-0 opacity-0"}`}>Images</span>
+              <span className="inline-flex shrink-0 w-9 h-9 items-center justify-center rounded-lg bg-surface-hover/80 text-neon-pink">
+                {showImages ? (
+                  <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                  </svg>
+                ) : (
+                  <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.997 0 9.6.722 13.5 2.252-1.968 1.928-3.96 3.09-6.191 4.241M6.228 6.228 3 3m3.228 3.228 3.228 3.228m3.228 3.228 3.228 3.228M3 3l3.228 3.228m12.772 0L21 21M3 21 21 3"
+                    />
+                  </svg>
+                )}
+              </span>
+              <span
+                className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
+                  toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
+                }`}
+              >
+                {showImages ? "Hide images" : "Show images"}
+              </span>
             </button>
             {showAddLink && isAdmin && (
               <>
-                <div className="h-px bg-border" aria-hidden />
+                <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
                 <Link
                   href="/create"
-                  className={`inline-flex items-center py-3 text-sm font-medium whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-out ${
-                    toolbarExpanded ? "justify-start gap-2 px-4" : "justify-center gap-0 px-3"
+                  title="Add a vehicle"
+                  className={`inline-flex items-center py-3 text-sm font-semibold whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-out ${
+                    toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
                   }`}
                   aria-label="Add Vehicle"
                 >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
-                  <span className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"}`}>Add Vehicle</span>
+                  <span className="inline-flex shrink-0 w-9 h-9 items-center justify-center rounded-lg bg-white/15">
+                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                  </span>
+                  <span
+                    className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
+                      toolbarExpanded ? "max-w-[8rem] opacity-100" : "max-w-0 opacity-0"
+                    }`}
+                  >
+                    Add vehicle
+                  </span>
                 </Link>
               </>
             )}
-            <div className="h-px bg-border" aria-hidden />
+            <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
             <button
               type="button"
               onClick={() => {
                 setToolbarPinned((p) => !p);
                 if (toolbarPinned) setToolbarHover(false);
               }}
-              className={`inline-flex items-center justify-center py-2 rounded-b-xl px-3 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-end" : ""
+              title={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
+              className={`inline-flex items-center justify-center py-2.5 rounded-b-2xl px-2 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 ease-out text-xs ${
+                toolbarExpanded ? "justify-end gap-1 pr-3" : ""
               }`}
               aria-label={toolbarExpanded ? "Collapse toolbar (unpin)" : "Expand toolbar (pin)"}
             >
               {toolbarExpanded ? (
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 0l-7.5 7.5 7.5 7.5" />
-                </svg>
+                <>
+                  <span className="hidden sm:inline mr-1 text-muted">Collapse</span>
+                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 0l-7.5 7.5 7.5 7.5" />
+                  </svg>
+                </>
               ) : (
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 4.5l7.5 7.5-7.5 7.5m6-15l7.5 7.5-7.5 7.5" />
