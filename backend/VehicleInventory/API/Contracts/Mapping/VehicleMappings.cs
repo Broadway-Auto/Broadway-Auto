@@ -43,7 +43,11 @@ namespace VehicleInventory.API.Contracts.Mapping
             Features = vehicle.Features ?? [],
             ImageUrls = [.. vehicle.ImageUrls ?? []],
             MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDocument())],
-            IsArchived = vehicle.IsArchived
+            IsArchived = vehicle.IsArchived,
+            SoldPrice = vehicle.SoldPrice,
+            SoldTo = vehicle.SoldTo,
+            SoldDate = vehicle.SoldDate,
+            SoldComments = vehicle.SoldComments
         };
 
 
@@ -80,7 +84,11 @@ namespace VehicleInventory.API.Contracts.Mapping
                 Description = doc.Description,
                 Comments = doc.Comments,
                 Features = doc.Features ?? [],
-                IsArchived = doc.IsArchived
+                IsArchived = doc.IsArchived,
+                SoldPrice = doc.SoldPrice,
+                SoldTo = doc.SoldTo,
+                SoldDate = doc.SoldDate,
+                SoldComments = doc.SoldComments
             };
     
             foreach (var url in doc.ImageUrls ?? [])
@@ -132,7 +140,11 @@ namespace VehicleInventory.API.Contracts.Mapping
             Features = vehicle.Features ?? [],
             ImageUrls = [.. vehicle.ImageUrls ?? []],
             MaintenanceRecords = [.. (vehicle.MaintenanceRecords ?? []).Select(m => m.ToDto())],
-            IsArchived = vehicle.IsArchived
+            IsArchived = vehicle.IsArchived,
+            SoldPrice = vehicle.SoldPrice,
+            SoldTo = vehicle.SoldTo,
+            SoldDate = vehicle.SoldDate,
+            SoldComments = vehicle.SoldComments
         };
 
 
@@ -249,7 +261,28 @@ namespace VehicleInventory.API.Contracts.Mapping
                     vehicle.MaintenanceRecords?.Add(m.ToDomain());
             }
             if (request.IsArchived.HasValue)
-                vehicle.IsArchived = request.IsArchived.Value;
+            {
+                if (request.IsArchived.Value)
+                {
+                    vehicle.IsArchived = true;
+                    if (request.SoldPrice.HasValue)
+                        vehicle.SoldPrice = request.SoldPrice.Value;
+                    if (request.SoldTo != null)
+                        vehicle.SoldTo = request.SoldTo.Trim();
+                    if (request.SoldDate.HasValue)
+                        vehicle.SoldDate = request.SoldDate.Value;
+                    if (request.SoldComments != null)
+                        vehicle.SoldComments = request.SoldComments.Trim();
+                }
+                else
+                {
+                    vehicle.IsArchived = false;
+                    vehicle.SoldPrice = null;
+                    vehicle.SoldTo = null;
+                    vehicle.SoldDate = null;
+                    vehicle.SoldComments = null;
+                }
+            }
         }
     }
 }

@@ -34,6 +34,10 @@ export interface VehicleDto {
   imageUrls: string[];
   maintenanceRecords: MaintenanceRecordDto[];
   isArchived?: boolean;
+  soldPrice?: number | null;
+  soldTo?: string | null;
+  soldDate?: string | null;
+  soldComments?: string | null;
 }
 
 export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";
@@ -75,4 +79,8 @@ export interface Vehicle {
   imageUrls: string[];
   maintenanceRecords: MaintenanceRecord[];
   isArchived?: boolean;
+  soldPrice?: number | null;
+  soldTo?: string | null;
+  soldDate?: string | null;
+  soldComments?: string | null;
 }

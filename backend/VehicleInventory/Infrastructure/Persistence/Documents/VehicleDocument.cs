@@ -50,5 +50,9 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
 
         public string Environment { get; set; } = "DEV"; // Optional field to track which environment the document was created in (e.g., "Development", "Production")
         public bool IsArchived { get; set; }
+        public decimal? SoldPrice { get; set; }
+        public string? SoldTo { get; set; }
+        public DateTime? SoldDate { get; set; }
+        public string? SoldComments { get; set; }
     }
 }

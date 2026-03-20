@@ -43,6 +43,10 @@ function vehicleToInitialData(v: VehicleDto): CreateVehicleRequest {
       mileage: r.mileage,
     })),
     isArchived: v.isArchived,
+    soldPrice: v.soldPrice ?? undefined,
+    soldTo: v.soldTo ?? undefined,
+    soldDate: v.soldDate ?? undefined,
+    soldComments: v.soldComments ?? undefined,
   };
 }
 

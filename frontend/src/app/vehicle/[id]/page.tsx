@@ -19,6 +19,21 @@ function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
 }
 
+function todayDateInput(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatSaleDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { dateStyle: "medium" });
+}
+
 function vehicleToRequest(v: VehicleDto): CreateVehicleRequest {
   return {
     make: v.make ?? "",
@@ -49,6 +64,10 @@ function vehicleToRequest(v: VehicleDto): CreateVehicleRequest {
     imageUrls: v.imageUrls ?? [],
     maintenanceRecords: (v.maintenanceRecords ?? []).map((r) => ({ date: r.date, description: r.description, mileage: r.mileage })),
     isArchived: v.isArchived,
+    soldPrice: v.soldPrice ?? undefined,
+    soldTo: v.soldTo ?? undefined,
+    soldDate: v.soldDate ?? undefined,
+    soldComments: v.soldComments ?? undefined,
   };
 }
 
@@ -394,15 +413,35 @@ export default function VehicleDetailPage() {
   const [editingSection, setEditingSection] = useState<null | "specs" | "performance" | "description" | "features" | "maintenance" | "comments">(null);
   const [sectionSaving, setSectionSaving] = useState(false);
   const [maintenanceEditRows, setMaintenanceEditRows] = useState<{ date: string; description: string; mileage: number }[] | null>(null);
+  const [soldModalOpen, setSoldModalOpen] = useState(false);
+  const [soldAmount, setSoldAmount] = useState("");
+  const [soldTo, setSoldTo] = useState("");
+  const [soldDate, setSoldDate] = useState(() => todayDateInput());
+  const [soldComments, setSoldComments] = useState("");
+  const [soldModalError, setSoldModalError] = useState<string | null>(null);
+
+  const openSoldModal = useCallback(() => {
+    if (!vehicle) return;
+    setSoldAmount(String(vehicle.price ?? 0));
+    setSoldTo("");
+    setSoldDate(todayDateInput());
+    setSoldComments("");
+    setSoldModalError(null);
+    setSoldModalOpen(true);
+  }, [vehicle]);
 
   const handleEscape = useCallback(() => {
+    if (soldModalOpen) {
+      setSoldModalOpen(false);
+      return;
+    }
     if (editingSection) {
       setEditingSection(null);
       if (editingSection === "maintenance") setMaintenanceEditRows(null);
     } else if (contactOpen) setContactOpen(false);
     else if (lightboxOpen) setLightboxOpen(false);
     else router.push("/");
-  }, [editingSection, contactOpen, lightboxOpen, router]);
+  }, [soldModalOpen, editingSection, contactOpen, lightboxOpen, router]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -413,12 +452,12 @@ export default function VehicleDetailPage() {
   }, [handleEscape]);
 
   useEffect(() => {
-    if (contactOpen) document.body.style.overflow = "hidden";
+    if (contactOpen || soldModalOpen) document.body.style.overflow = "hidden";
     else document.body.style.overflow = "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [contactOpen]);
+  }, [contactOpen, soldModalOpen]);
 
   useEffect(() => {
     if (!id) return; 
@@ -554,24 +593,11 @@ export default function VehicleDetailPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (!id) return;
-                    setSectionSaving(true);
-                    try {
-                      const updated = await updateVehicle(id, { ...vehicleToRequest(vehicle), isArchived: true });
-                      setVehicle(updated);
-                      setToastMessage("Marked as sold");
-                      setTimeout(() => setToastMessage(null), 2000);
-                    } catch (e) {
-                      setError(e instanceof Error ? e.message : "Failed to mark as sold");
-                    } finally {
-                      setSectionSaving(false);
-                    }
-                  }}
+                  onClick={openSoldModal}
                   disabled={sectionSaving}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 transition-colors"
                 >
-                  {sectionSaving ? "Saving…" : "Mark as sold"}
+                  Mark as sold
                 </button>
               )}
               <Link
@@ -651,8 +677,44 @@ export default function VehicleDetailPage() {
             </div>
             <div className="mt-3 flex flex-wrap items-baseline gap-4">
               <span className="text-2xl font-semibold text-foreground">{formatPrice(vehicle.price)}</span>
+              {vehicle.isArchived && vehicle.soldPrice != null && (
+                <span className="text-lg text-muted">
+                  Sold for <span className="font-semibold text-foreground">{formatPrice(vehicle.soldPrice)}</span>
+                </span>
+              )}
               <span className="text-muted">{formatMileage(vehicle.mileage)}</span>
             </div>
+            {isAdmin && vehicle.isArchived && (vehicle.soldPrice != null || vehicle.soldTo || vehicle.soldDate || vehicle.soldComments) && (
+              <div className="mt-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 p-4 text-sm">
+                <h2 className="font-semibold text-foreground mb-2">Sale record</h2>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                  {vehicle.soldPrice != null && (
+                    <>
+                      <dt className="text-muted">Sale price</dt>
+                      <dd className="text-foreground font-medium">{formatPrice(vehicle.soldPrice)}</dd>
+                    </>
+                  )}
+                  {vehicle.soldTo && (
+                    <>
+                      <dt className="text-muted">Sold to</dt>
+                      <dd className="text-foreground">{vehicle.soldTo}</dd>
+                    </>
+                  )}
+                  {vehicle.soldDate && (
+                    <>
+                      <dt className="text-muted">Sale date</dt>
+                      <dd className="text-foreground">{formatSaleDate(vehicle.soldDate)}</dd>
+                    </>
+                  )}
+                </dl>
+                {vehicle.soldComments ? (
+                  <p className="mt-3 text-foreground whitespace-pre-wrap">
+                    <span className="text-muted font-medium block mb-1">Comments</span>
+                    {vehicle.soldComments}
+                  </p>
+                ) : null}
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-3 relative">
               {/* Toast: centered just above the buttons */}
               {toastMessage && (
@@ -712,6 +774,128 @@ export default function VehicleDetailPage() {
               vehicleTitle={title}
               onClose={() => setContactOpen(false)}
             />
+          )}
+
+          {soldModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+              <button
+                type="button"
+                className="absolute inset-0 bg-foreground/40 backdrop-blur-sm cursor-default border-0 w-full h-full"
+                aria-label="Close dialog"
+                onClick={() => {
+                  if (!sectionSaving) setSoldModalOpen(false);
+                }}
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="sold-modal-title"
+                className="relative z-10 w-full max-w-md rounded-xl border border-border bg-card shadow-xl p-6"
+              >
+                <h2 id="sold-modal-title" className="text-lg font-semibold text-foreground mb-1">
+                  Mark as sold
+                </h2>
+                <p className="text-sm text-muted mb-4">Record the sale details below.</p>
+                {soldModalError && (
+                  <div className="mb-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-3 py-2 text-sm">
+                    {soldModalError}
+                  </div>
+                )}
+                <div className="space-y-3">
+                  <label className="block text-sm">
+                    <span className="text-muted font-medium">Sale amount ($)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                      value={soldAmount}
+                      onChange={(e) => setSoldAmount(e.target.value)}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="text-muted font-medium">Sold to</span>
+                    <input
+                      type="text"
+                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                      value={soldTo}
+                      onChange={(e) => setSoldTo(e.target.value)}
+                      placeholder="Buyer name"
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="text-muted font-medium">Sale date</span>
+                    <input
+                      type="date"
+                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                      value={soldDate}
+                      onChange={(e) => setSoldDate(e.target.value)}
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="text-muted font-medium">Comments (optional)</span>
+                    <textarea
+                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground min-h-[80px]"
+                      value={soldComments}
+                      onChange={(e) => setSoldComments(e.target.value)}
+                      placeholder="Notes about the sale…"
+                    />
+                  </label>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2 justify-end">
+                  <button
+                    type="button"
+                    disabled={sectionSaving}
+                    onClick={() => setSoldModalOpen(false)}
+                    className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-surface-hover disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sectionSaving}
+                    onClick={async () => {
+                      if (!id || !vehicle) return;
+                      setSoldModalError(null);
+                      const raw = soldAmount.replace(/[$,\s]/g, "").trim();
+                      const amt = Number.parseFloat(raw);
+                      if (!Number.isFinite(amt) || amt < 0) {
+                        setSoldModalError("Enter a valid sale amount.");
+                        return;
+                      }
+                      if (!soldTo.trim()) {
+                        setSoldModalError("Enter who the vehicle was sold to.");
+                        return;
+                      }
+                      const d = soldDate.trim() || todayDateInput();
+                      setSectionSaving(true);
+                      try {
+                        const updated = await updateVehicle(id, {
+                          ...vehicleToRequest(vehicle),
+                          isArchived: true,
+                          soldPrice: amt,
+                          soldTo: soldTo.trim(),
+                          soldDate: `${d}T12:00:00.000Z`,
+                          soldComments: soldComments.trim() || undefined,
+                        });
+                        setVehicle(updated);
+                        setSoldModalOpen(false);
+                        setToastMessage("Marked as sold");
+                        setTimeout(() => setToastMessage(null), 2000);
+                      } catch (e) {
+                        setSoldModalError(e instanceof Error ? e.message : "Failed to mark as sold");
+                      } finally {
+                        setSectionSaving(false);
+                      }
+                    }}
+                    className="rounded-lg bg-amber-600 text-white px-3 py-2 text-sm font-medium hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    {sectionSaving ? "Saving…" : "Confirm sale"}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Specifications */}

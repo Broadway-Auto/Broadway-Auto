@@ -50,5 +50,9 @@ namespace VehicleInventory.API.Contracts.Responses
         public IReadOnlyList<string>? ImageUrls { get; init; } = [];
         public IReadOnlyList<MaintenanceRecordDto>? MaintenanceRecords { get; init; } = [];
         public bool IsArchived { get; init; }
+        public decimal? SoldPrice { get; init; }
+        public string? SoldTo { get; init; }
+        public DateTime? SoldDate { get; init; }
+        public string? SoldComments { get; init; }
     }
 }

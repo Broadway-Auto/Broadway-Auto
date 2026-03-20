@@ -33,4 +33,8 @@ export interface CreateVehicleRequest {
   imageUrls: string[];
   maintenanceRecords: CreateMaintenanceRequest[];
   isArchived?: boolean;
+  soldPrice?: number | null;
+  soldTo?: string | null;
+  soldDate?: string | null;
+  soldComments?: string | null;
 }

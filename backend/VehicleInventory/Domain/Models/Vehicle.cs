@@ -39,5 +39,9 @@ namespace VehicleInventory.Domain.Models
         public List<MaintenanceRecord>? MaintenanceRecords { get; set; } = [];
         /// <summary>When true, vehicle is marked as sold/archived and excluded from public listing by default.</summary>
         public bool IsArchived { get; set; }
+        public decimal? SoldPrice { get; set; }
+        public string? SoldTo { get; set; }
+        public DateTime? SoldDate { get; set; }
+        public string? SoldComments { get; set; }
     }
 }

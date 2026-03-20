@@ -39,5 +39,9 @@ namespace VehicleInventory.API.Contracts.Requests
 
         public List<UpdateMaintenanceRequest>? MaintenanceRecords { get; set; }
         public bool? IsArchived { get; set; }
+        public decimal? SoldPrice { get; set; }
+        public string? SoldTo { get; set; }
+        public DateTime? SoldDate { get; set; }
+        public string? SoldComments { get; set; }
     }
 }
