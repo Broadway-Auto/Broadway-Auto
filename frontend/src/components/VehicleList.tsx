@@ -116,6 +116,22 @@ function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
 }
 
+function formatSaleDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { dateStyle: "medium" });
+}
+
+function hasSaleDetails(v: VehicleDto): boolean {
+  return (
+    v.soldPrice != null ||
+    Boolean(v.soldTo?.trim()) ||
+    Boolean(v.soldDate) ||
+    Boolean(v.soldComments?.trim())
+  );
+}
+
 function getStoredShowImages(): boolean {
   if (typeof window === "undefined") return true;
   try {
@@ -1058,6 +1074,33 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                       <span className="font-semibold text-foreground">{formatPrice(v.price)}</span>
                       <span className="text-electric-cyan">{formatMileage(v.mileage)}</span>
                     </div>
+                    {archivedOnly && v.isArchived && hasSaleDetails(v) && (
+                      <div className="mt-3 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-2.5 text-xs space-y-1.5">
+                        <p className="font-semibold text-amber-900 dark:text-amber-100">Sale record</p>
+                        {v.soldPrice != null && (
+                          <p>
+                            <span className="text-muted">Sale price</span>{" "}
+                            <span className="font-medium text-foreground">{formatPrice(v.soldPrice)}</span>
+                          </p>
+                        )}
+                        {v.soldTo?.trim() ? (
+                          <p className="text-foreground">
+                            <span className="text-muted">Sold to</span> {v.soldTo}
+                          </p>
+                        ) : null}
+                        {v.soldDate ? (
+                          <p className="text-foreground">
+                            <span className="text-muted">Sale date</span> {formatSaleDate(v.soldDate)}
+                          </p>
+                        ) : null}
+                        {v.soldComments?.trim() ? (
+                          <p className="text-foreground line-clamp-3" title={v.soldComments}>
+                            <span className="text-muted block mb-0.5">Comments</span>
+                            {v.soldComments}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
                 </Link>
                 <div className="h-px bg-gradient-to-r from-neon-pink to-electric-cyan" aria-hidden />

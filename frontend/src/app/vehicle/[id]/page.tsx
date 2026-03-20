@@ -27,6 +27,99 @@ function todayDateInput(): string {
   return `${y}-${m}-${day}`;
 }
 
+const SOLD_TO_MAX = 200;
+const SOLD_COMMENTS_MAX = 5000;
+
+/** Strip display to integer/fraction parts for comma formatting while typing. */
+function stripMoneyToParts(display: string): { intStr: string; fracStr: string; trailingDot: boolean } {
+  const normalized = display.replace(/[$,\s]/g, "");
+  if (normalized === "") return { intStr: "", fracStr: "", trailingDot: false };
+  const dot = normalized.indexOf(".");
+  if (dot === -1) {
+    return { intStr: normalized.replace(/\D/g, ""), fracStr: "", trailingDot: false };
+  }
+  const intStr = normalized.slice(0, dot).replace(/\D/g, "");
+  const afterDot = normalized.slice(dot + 1);
+  const fracStr = afterDot.replace(/\D/g, "").slice(0, 2);
+  const trailingDot = normalized.endsWith(".") && fracStr === "";
+  return { intStr, fracStr, trailingDot };
+}
+
+function buildMoneyDisplay(parts: { intStr: string; fracStr: string; trailingDot: boolean }): string {
+  const { intStr, fracStr, trailingDot } = parts;
+  if (!intStr && !fracStr && !trailingDot) return "";
+
+  let intClean = intStr.replace(/\D/g, "");
+  if (intClean.length > 1) intClean = intClean.replace(/^0+/, "") || "0";
+  if (intClean === "" && (fracStr || trailingDot)) intClean = "0";
+  if (intClean === "" && !fracStr && trailingDot) return "0.";
+
+  const intFormatted = intClean.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  if (trailingDot && fracStr === "") return `${intFormatted}.`;
+  if (fracStr) return `${intFormatted}.${fracStr}`;
+  return intFormatted;
+}
+
+/** Reformats sale amount with thousands separators as the user types. */
+function formatSaleAmountFromUserInput(display: string): string {
+  return buildMoneyDisplay(stripMoneyToParts(display));
+}
+
+/** Initial display when opening the modal (from numeric list price). */
+function formatSaleAmountInitial(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return "";
+  return formatSaleAmountFromUserInput(String(n));
+}
+
+function parseSaleAmountForSubmit(display: string): { ok: true; value: number } | { ok: false; message: string } {
+  const s = display.replace(/[$,\s]/g, "").trim();
+  if (!s || s === ".") return { ok: false, message: "Enter a sale amount." };
+  const n = Number.parseFloat(s);
+  if (!Number.isFinite(n)) return { ok: false, message: "Enter a valid sale amount." };
+  if (n < 0) return { ok: false, message: "Sale amount cannot be negative." };
+  if (n > 99_999_999) return { ok: false, message: "Sale amount is too large." };
+  return { ok: true, value: n };
+}
+
+type SoldFormFieldErrors = {
+  amount?: string;
+  soldTo?: string;
+  soldDate?: string;
+  comments?: string;
+};
+
+function validateSoldForm(fields: {
+  soldAmount: string;
+  soldTo: string;
+  soldDate: string;
+  soldComments: string;
+}): SoldFormFieldErrors {
+  const errors: SoldFormFieldErrors = {};
+  const amountResult = parseSaleAmountForSubmit(fields.soldAmount);
+  if (!amountResult.ok) errors.amount = amountResult.message;
+
+  const to = fields.soldTo.trim();
+  if (!to) errors.soldTo = "Enter who the vehicle was sold to.";
+  else if (to.length > SOLD_TO_MAX) errors.soldTo = `Sold to must be at most ${SOLD_TO_MAX} characters.`;
+
+  const d = fields.soldDate.trim();
+  if (!d) errors.soldDate = "Choose a sale date.";
+  else {
+    const parsed = new Date(`${d}T12:00:00`);
+    if (Number.isNaN(parsed.getTime())) errors.soldDate = "Enter a valid sale date.";
+    else {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+      if (parsed.getTime() > today.getTime()) errors.soldDate = "Sale date cannot be in the future.";
+    }
+  }
+
+  if (fields.soldComments.length > SOLD_COMMENTS_MAX) {
+    errors.comments = `Comments must be at most ${SOLD_COMMENTS_MAX} characters.`;
+  }
+  return errors;
+}
+
 function formatSaleDate(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -419,14 +512,16 @@ export default function VehicleDetailPage() {
   const [soldDate, setSoldDate] = useState(() => todayDateInput());
   const [soldComments, setSoldComments] = useState("");
   const [soldModalError, setSoldModalError] = useState<string | null>(null);
+  const [soldFieldErrors, setSoldFieldErrors] = useState<SoldFormFieldErrors>({});
 
   const openSoldModal = useCallback(() => {
     if (!vehicle) return;
-    setSoldAmount(String(vehicle.price ?? 0));
+    setSoldAmount(formatSaleAmountInitial(vehicle.price ?? 0));
     setSoldTo("");
     setSoldDate(todayDateInput());
     setSoldComments("");
     setSoldModalError(null);
+    setSoldFieldErrors({});
     setSoldModalOpen(true);
   }, [vehicle]);
 
@@ -792,6 +887,47 @@ export default function VehicleDetailPage() {
                 aria-labelledby="sold-modal-title"
                 className="relative z-10 w-full max-w-md rounded-xl border border-border bg-card shadow-xl p-6"
               >
+              <form
+                noValidate
+                className="contents"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!id || !vehicle) return;
+                  setSoldModalError(null);
+                  const nextErrors = validateSoldForm({
+                    soldAmount,
+                    soldTo,
+                    soldDate,
+                    soldComments,
+                  });
+                  setSoldFieldErrors(nextErrors);
+                  if (Object.keys(nextErrors).length > 0) return;
+
+                  const amountResult = parseSaleAmountForSubmit(soldAmount);
+                  if (!amountResult.ok) return;
+
+                  const d = soldDate.trim() || todayDateInput();
+                  setSectionSaving(true);
+                  try {
+                    const updated = await updateVehicle(id, {
+                      ...vehicleToRequest(vehicle),
+                      isArchived: true,
+                      soldPrice: amountResult.value,
+                      soldTo: soldTo.trim(),
+                      soldDate: `${d}T12:00:00.000Z`,
+                      soldComments: soldComments.trim() || undefined,
+                    });
+                    setVehicle(updated);
+                    setSoldModalOpen(false);
+                    setToastMessage("Marked as sold");
+                    setTimeout(() => setToastMessage(null), 2000);
+                  } catch (err) {
+                    setSoldModalError(err instanceof Error ? err.message : "Failed to mark as sold");
+                  } finally {
+                    setSectionSaving(false);
+                  }
+                }}
+              >
                 <h2 id="sold-modal-title" className="text-lg font-semibold text-foreground mb-1">
                   Mark as sold
                 </h2>
@@ -802,46 +938,168 @@ export default function VehicleDetailPage() {
                   </div>
                 )}
                 <div className="space-y-3">
-                  <label className="block text-sm">
-                    <span className="text-muted font-medium">Sale amount ($)</span>
+                  <div className="block text-sm">
+                    <label htmlFor="sold-amount" className="text-muted font-medium">
+                      Sale amount ($)
+                    </label>
                     <input
+                      id="sold-amount"
                       type="text"
                       inputMode="decimal"
-                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                      autoComplete="off"
+                      aria-invalid={Boolean(soldFieldErrors.amount)}
+                      aria-describedby={soldFieldErrors.amount ? "sold-amount-error" : undefined}
+                      className={`mt-1 w-full rounded-lg border bg-surface px-3 py-2 text-foreground ${
+                        soldFieldErrors.amount
+                          ? "border-red-500 dark:border-red-400 focus:ring-red-500/30"
+                          : "border-border focus:ring-primary/30"
+                      } focus:outline-none focus:ring-2`}
                       value={soldAmount}
-                      onChange={(e) => setSoldAmount(e.target.value)}
-                      autoComplete="off"
+                      onChange={(e) => {
+                        setSoldAmount(formatSaleAmountFromUserInput(e.target.value));
+                        setSoldFieldErrors((prev) => ({ ...prev, amount: undefined }));
+                        setSoldModalError(null);
+                      }}
+                      onBlur={() => {
+                        const errs = validateSoldForm({
+                          soldAmount,
+                          soldTo,
+                          soldDate,
+                          soldComments,
+                        });
+                        if (errs.amount) setSoldFieldErrors((prev) => ({ ...prev, amount: errs.amount }));
+                      }}
                     />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="text-muted font-medium">Sold to</span>
+                    {soldFieldErrors.amount ? (
+                      <p id="sold-amount-error" className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
+                        {soldFieldErrors.amount}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="block text-sm">
+                    <label htmlFor="sold-to" className="text-muted font-medium">
+                      Sold to <span className="text-red-600 dark:text-red-400">*</span>
+                    </label>
                     <input
+                      id="sold-to"
                       type="text"
-                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
-                      value={soldTo}
-                      onChange={(e) => setSoldTo(e.target.value)}
-                      placeholder="Buyer name"
                       autoComplete="off"
+                      maxLength={SOLD_TO_MAX}
+                      aria-invalid={Boolean(soldFieldErrors.soldTo)}
+                      aria-describedby={soldFieldErrors.soldTo ? "sold-to-error" : undefined}
+                      className={`mt-1 w-full rounded-lg border bg-surface px-3 py-2 text-foreground ${
+                        soldFieldErrors.soldTo
+                          ? "border-red-500 dark:border-red-400 focus:ring-red-500/30"
+                          : "border-border focus:ring-primary/30"
+                      } focus:outline-none focus:ring-2`}
+                      value={soldTo}
+                      onChange={(e) => {
+                        const v = e.target.value.slice(0, SOLD_TO_MAX);
+                        setSoldTo(v);
+                        setSoldFieldErrors((prev) => ({ ...prev, soldTo: undefined }));
+                        setSoldModalError(null);
+                      }}
+                      onBlur={() => {
+                        const errs = validateSoldForm({
+                          soldAmount,
+                          soldTo,
+                          soldDate,
+                          soldComments,
+                        });
+                        if (errs.soldTo) setSoldFieldErrors((prev) => ({ ...prev, soldTo: errs.soldTo }));
+                      }}
+                      placeholder="Buyer name"
                     />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="text-muted font-medium">Sale date</span>
+                    {soldFieldErrors.soldTo ? (
+                      <p id="sold-to-error" className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
+                        {soldFieldErrors.soldTo}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="block text-sm">
+                    <label htmlFor="sold-date" className="text-muted font-medium">
+                      Sale date <span className="text-red-600 dark:text-red-400">*</span>
+                    </label>
                     <input
+                      id="sold-date"
                       type="date"
-                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                      aria-invalid={Boolean(soldFieldErrors.soldDate)}
+                      aria-describedby={soldFieldErrors.soldDate ? "sold-date-error" : undefined}
+                      className={`mt-1 w-full rounded-lg border bg-surface px-3 py-2 text-foreground ${
+                        soldFieldErrors.soldDate
+                          ? "border-red-500 dark:border-red-400 focus:ring-red-500/30"
+                          : "border-border focus:ring-primary/30"
+                      } focus:outline-none focus:ring-2`}
                       value={soldDate}
-                      onChange={(e) => setSoldDate(e.target.value)}
+                      onChange={(e) => {
+                        setSoldDate(e.target.value);
+                        setSoldFieldErrors((prev) => ({ ...prev, soldDate: undefined }));
+                        setSoldModalError(null);
+                      }}
+                      onBlur={() => {
+                        const errs = validateSoldForm({
+                          soldAmount,
+                          soldTo,
+                          soldDate,
+                          soldComments,
+                        });
+                        if (errs.soldDate) setSoldFieldErrors((prev) => ({ ...prev, soldDate: errs.soldDate }));
+                      }}
                     />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="text-muted font-medium">Comments (optional)</span>
+                    {soldFieldErrors.soldDate ? (
+                      <p id="sold-date-error" className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
+                        {soldFieldErrors.soldDate}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="block text-sm">
+                    <label htmlFor="sold-comments" className="text-muted font-medium">
+                      Comments (optional)
+                    </label>
                     <textarea
-                      className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground min-h-[80px]"
+                      id="sold-comments"
+                      maxLength={SOLD_COMMENTS_MAX}
+                      aria-invalid={Boolean(soldFieldErrors.comments)}
+                      aria-describedby={
+                        soldFieldErrors.comments
+                          ? "sold-comments-error"
+                          : "sold-comments-count"
+                      }
+                      className={`mt-1 w-full rounded-lg border bg-surface px-3 py-2 text-foreground min-h-[80px] ${
+                        soldFieldErrors.comments
+                          ? "border-red-500 dark:border-red-400 focus:ring-red-500/30"
+                          : "border-border focus:ring-primary/30"
+                      } focus:outline-none focus:ring-2`}
                       value={soldComments}
-                      onChange={(e) => setSoldComments(e.target.value)}
+                      onChange={(e) => {
+                        setSoldComments(e.target.value.slice(0, SOLD_COMMENTS_MAX));
+                        setSoldFieldErrors((prev) => ({ ...prev, comments: undefined }));
+                        setSoldModalError(null);
+                      }}
+                      onBlur={() => {
+                        const errs = validateSoldForm({
+                          soldAmount,
+                          soldTo,
+                          soldDate,
+                          soldComments,
+                        });
+                        if (errs.comments) setSoldFieldErrors((prev) => ({ ...prev, comments: errs.comments }));
+                      }}
                       placeholder="Notes about the sale…"
                     />
-                  </label>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                      {soldFieldErrors.comments ? (
+                        <p id="sold-comments-error" className="text-xs text-red-600 dark:text-red-400" role="alert">
+                          {soldFieldErrors.comments}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
+                      <p id="sold-comments-count" className="text-xs text-muted tabular-nums ml-auto">
+                        {soldComments.length} / {SOLD_COMMENTS_MAX}
+                      </p>
+                    </div>
+                  </div>
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2 justify-end">
                   <button
@@ -853,47 +1111,14 @@ export default function VehicleDetailPage() {
                     Cancel
                   </button>
                   <button
-                    type="button"
+                    type="submit"
                     disabled={sectionSaving}
-                    onClick={async () => {
-                      if (!id || !vehicle) return;
-                      setSoldModalError(null);
-                      const raw = soldAmount.replace(/[$,\s]/g, "").trim();
-                      const amt = Number.parseFloat(raw);
-                      if (!Number.isFinite(amt) || amt < 0) {
-                        setSoldModalError("Enter a valid sale amount.");
-                        return;
-                      }
-                      if (!soldTo.trim()) {
-                        setSoldModalError("Enter who the vehicle was sold to.");
-                        return;
-                      }
-                      const d = soldDate.trim() || todayDateInput();
-                      setSectionSaving(true);
-                      try {
-                        const updated = await updateVehicle(id, {
-                          ...vehicleToRequest(vehicle),
-                          isArchived: true,
-                          soldPrice: amt,
-                          soldTo: soldTo.trim(),
-                          soldDate: `${d}T12:00:00.000Z`,
-                          soldComments: soldComments.trim() || undefined,
-                        });
-                        setVehicle(updated);
-                        setSoldModalOpen(false);
-                        setToastMessage("Marked as sold");
-                        setTimeout(() => setToastMessage(null), 2000);
-                      } catch (e) {
-                        setSoldModalError(e instanceof Error ? e.message : "Failed to mark as sold");
-                      } finally {
-                        setSectionSaving(false);
-                      }
-                    }}
                     className="rounded-lg bg-amber-600 text-white px-3 py-2 text-sm font-medium hover:bg-amber-700 disabled:opacity-50"
                   >
                     {sectionSaving ? "Saving…" : "Confirm sale"}
                   </button>
                 </div>
+              </form>
               </div>
             </div>
           )}
