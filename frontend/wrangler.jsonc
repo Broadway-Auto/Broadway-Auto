@@ -8,12 +8,15 @@
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
 	},
-	"services": [
-		{
-			"binding": "WORKER_SELF_REFERENCE",
-			"service": "broadway-auto-frontend"
-		}
-	],
+	// Self-binding: Cloudflare requires the Worker to already exist before deploy can reference it.
+	// First deploy: leave "services" omitted. After one successful deploy, uncomment the block below
+	// (keep "service" equal to top-level "name") for OpenNext ISR / on-demand revalidation.
+	// "services": [
+	// 	{
+	// 		"binding": "WORKER_SELF_REFERENCE",
+	// 		"service": "broadway-auto-frontend"
+	// 	}
+	// ],
 	"images": {
 		"binding": "IMAGES"
 	}
