@@ -155,22 +155,21 @@ async function fetchLiveSummary(): Promise<GooglePlaceSummaryForUi | null> {
       ? details.userRatingCount
       : null;
 
-  const reviews: GoogleReviewForUi[] = (details.reviews ?? [])
-    .map((r) => {
-      const text = r.text?.text?.trim() ?? "";
-      if (!text) return null;
-      const star =
-        typeof r.rating === "number"
-          ? Math.min(5, Math.max(1, Math.round(r.rating)))
-          : 5;
-      return {
-        author: r.authorAttribution?.displayName?.trim() || "Google reviewer",
-        rating: star,
-        text,
-        relativeTime: r.relativePublishTimeDescription?.trim(),
-      };
-    })
-    .filter((x): x is GoogleReviewForUi => x != null);
+  const reviews: GoogleReviewForUi[] = (details.reviews ?? []).flatMap((r) => {
+    const text = r.text?.text?.trim() ?? "";
+    if (!text) return [];
+    const star =
+      typeof r.rating === "number"
+        ? Math.min(5, Math.max(1, Math.round(r.rating)))
+        : 5;
+    const item: GoogleReviewForUi = {
+      author: r.authorAttribution?.displayName?.trim() || "Google reviewer",
+      rating: star,
+      text,
+      relativeTime: r.relativePublishTimeDescription?.trim(),
+    };
+    return [item];
+  });
 
   return {
     averageRating: rating,

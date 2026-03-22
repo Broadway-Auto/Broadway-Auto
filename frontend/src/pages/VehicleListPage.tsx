@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getVehicles } from "../lib/vehicleApi";
 import { VehicleDto } from "../models/Vehicle";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 export default function VehicleListPage() {
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
@@ -22,8 +22,8 @@ export default function VehicleListPage() {
     <div>
       <h1>Vehicle Inventory</h1>
 
-      <Link to="/create">
-        <button>Add Vehicle</button>
+      <Link href="/create" className="inline-block rounded border px-3 py-1.5 hover:bg-muted">
+        Add Vehicle
       </Link>
 
       {vehicles.length === 0 && <p>No vehicles found.</p>}

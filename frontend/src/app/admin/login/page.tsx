@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../components/AuthProvider";
 
-export default function AdminLoginPage() {
+function AdminLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, isAdmin } = useAuth();
@@ -14,7 +14,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const redirect = searchParams.get("redirect") ?? "/";
+  const redirect = searchParams?.get("redirect") ?? "/";
 
   useEffect(() => {
     if (isAdmin) {
@@ -100,5 +100,21 @@ export default function AdminLoginPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+function LoginFallback() {
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-surface/50">
+      <p className="text-muted">Loading…</p>
+    </main>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<LoginFallback />}>
+      <AdminLoginInner />
+    </Suspense>
   );
 }

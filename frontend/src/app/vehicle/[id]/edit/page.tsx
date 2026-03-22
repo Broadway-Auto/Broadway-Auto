@@ -119,6 +119,8 @@ export default function VehicleEditPage() {
     );
   }
 
+  if (!vehicle) return null;
+
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
       <button

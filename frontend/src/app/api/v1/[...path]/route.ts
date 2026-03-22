@@ -4,7 +4,7 @@
  * work. Config rewrites do not reliably forward the Authorization header.
  */
 const BACKEND_ORIGIN =
-  process.env.BACKEND_ORIGIN ?? "http://localhost:5216";
+  process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
 
 type RouteParams = { params: Promise<{ path: string[] }> };
 

@@ -63,31 +63,30 @@ builder.Services.AddSwaggerGen(options =>
 #endregion
 
 
-#region CORS 
+#region CORS
+var defaultDevOrigins = new[]
+{
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://localhost:3000",
+    "https://127.0.0.1:3000",
+};
+var extraOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? Array.Empty<string>();
+var corsOrigins = defaultDevOrigins
+    .Concat(extraOrigins.Where(static o => !string.IsNullOrWhiteSpace(o)))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:5173",   // Vite dev server
-                "http://localhost:3000",   // Next.js dev server
-                "http://127.0.0.1:3000",
-                "https://localhost:3000",
-                "https://127.0.0.1:3000"
-            )
+        policy.WithOrigins(corsOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
-
-    //options.AddPolicy("DevCors", policy =>
-    //{
-    //    policy.WithOrigins(
-    //            "http://localhost:5173", // Vite dev server
-    //            "http://localhost:3000" // React dev server
-    //        )
-    //          .AllowAnyMethod()
-    //          .AllowAnyHeader();
-    //});
 });
 
 #endregion

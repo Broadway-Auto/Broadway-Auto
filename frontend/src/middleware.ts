@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:5216";
+const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
 
 /**
  * Rewrite /uploads/* to the backend with headers.

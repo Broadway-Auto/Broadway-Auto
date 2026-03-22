@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
@@ -19,7 +20,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async rewrites() {
-    const backendOrigin = process.env.BACKEND_ORIGIN ?? "http://localhost:5216";
+    const backendOrigin = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
     return [
       { source: "/api/v1/:path*", destination: `${backendOrigin}/api/v1/:path*` },
       { source: "/uploads/:path*", destination: `${backendOrigin}/uploads/:path*` },
@@ -28,3 +29,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+initOpenNextCloudflareForDev();
+
+import('@opennextjs/cloudflare').then(m => m.initOpenNextCloudflareForDev());
