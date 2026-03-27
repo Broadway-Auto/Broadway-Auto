@@ -80,6 +80,86 @@ Start the backend first, then the frontend. Open http://localhost:3000 to use th
 
 ---
 
+## Production (Cloudflare frontend + public API)
+
+Overview: **Next.js** runs on **Cloudflare Workers** (`frontend`). The **.NET API** must run on a host with a public **HTTPS** URL (same repo: `backend/VehicleInventory`). The Worker proxies `/api/v1` and `/uploads` using **`BACKEND_ORIGIN`**.
+
+### 1. Run the API in production
+
+**Option A — Docker (any host: VPS, Azure Container Apps, etc.)**
+
+From the **repo root**:
+
+```bash
+docker build -t broadway-api -f backend/VehicleInventory/Dockerfile backend/VehicleInventory
+docker run -p 8080:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e MongoDb__ConnectionString="mongodb+srv://..." \
+  -e Jwt__SecretKey="YOUR_LONG_RANDOM_SECRET_AT_LEAST_32_CHARS" \
+  -e Cors__AllowedOrigins__0="https://www.yourdomain.com" \
+  -e Cors__AllowedOrigins__1="https://yourdomain.com" \
+  broadway-api
+```
+
+Put the container behind **HTTPS** (reverse proxy or your cloud’s TLS). The app listens on **port 8080** inside the container (`ASPNETCORE_URLS`).
+
+**Option B — PaaS (Railway, Fly.io, Render, etc.)**
+
+- Set the service **root directory** to `backend/VehicleInventory` (or deploy using the **Dockerfile** there).
+- Map the service’s **public HTTPS URL** (e.g. `https://something.railway.app` or `https://api.yourdomain.com`).
+
+**Option C — Self-hosted (VPS or machine you control)**
+
+Same **Docker** image as Option A is a good default: build on the server (or CI), run the container bound to **localhost** (e.g. `-p 127.0.0.1:8080:8080`) so only your reverse proxy can reach it.
+
+1. **TLS in front of the API** — Put **Caddy** or **nginx** on the host (or another edge) so **`https://api.yourdomain.com`** terminates TLS and **reverse-proxies** to `http://127.0.0.1:8080`. Use Let’s Encrypt (Caddy does this automatically with a real hostname).
+
+2. **DNS** — In Cloudflare, add **`api`** as an **A** record to your server’s **public IPv4** (or **AAAA** for IPv6), or a **CNAME** to your dynamic-DNS hostname.  
+   - If the record is **proxied** (orange cloud), use SSL mode **Full (strict)** and a **valid certificate on your origin** (Caddy/Let’s Encrypt is fine).  
+   - **DNS only** (grey cloud) is simpler for a first setup: traffic goes straight to your server; keep the firewall tight (only 80/443 from the internet).
+
+3. **Home / CGNAT / no inbound ports** — Use **[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)** (`cloudflared`) on the machine running the API: expose local `http://127.0.0.1:8080` as **`https://api.yourdomain.com`** without opening router ports. Your Worker’s **`BACKEND_ORIGIN`** is still that public `https://api...` URL.
+
+4. **Worker** — Set **`BACKEND_ORIGIN`** to that same **`https://api.yourdomain.com`** (the Worker only needs a URL it can reach over the internet; it does not care whether the origin is a VPS or a tunnel).
+
+**Home + nginx (common setup):** Run the API on **`127.0.0.1:8080`** (Docker publish `127.0.0.1:8080:8080` or bind Kestrel locally). Add an nginx `server_name` for **`api.yourdomain.com`** that `proxy_pass`es to `http://127.0.0.1:8080`. You **must** set **`client_max_body_size 50m;`** (or higher) so multi-image uploads match the backend limit — see **`deploy/home-nginx-api.conf.example`**.
+
+For **HTTPS without opening the router**, use **Cloudflare Tunnel** (`cloudflared`) on the home machine and point the public hostname at either **`http://127.0.0.1:80`** (this nginx vhost, if it listens on 80) or **`http://127.0.0.1:8080`** (API only; simpler, but you lose nginx-only tweaks). The Worker’s **`BACKEND_ORIGIN`** stays **`https://api.yourdomain.com`** either way.
+
+**Required environment variables on the API** (names use `__` for nested config):
+
+| Variable | Purpose |
+|----------|---------|
+| `MongoDb__ConnectionString` | MongoDB Atlas (or other) connection string |
+| `Jwt__SecretKey` | Long random string (≥32 characters) |
+| `Cors__AllowedOrigins__0`, `__1`, … | Your live site origins, e.g. `https://www.yourdomain.com` (needed if the browser calls the API directly; same-origin `/api/v1` via the Worker reduces this need) |
+| `AdminSeed__SecretKey` | Only for the one-time seed-admin call; optional after admins exist |
+| `ContactEmail__*` | As needed for contact form email (see `appsettings.json` keys) |
+
+**MongoDB Atlas:** under **Network Access**, allow connections from your API host (many PaaS use dynamic egress—**0.0.0.0/0** is common for small APIs; tighten if you use a static egress IP).
+
+**Smoke test:** open `https://YOUR_API_HOST/health` — you should see a healthy JSON response.
+
+### 2. Point the Cloudflare Worker at the API
+
+In **Workers & Pages** → your frontend worker → **Settings** → **Variables**:
+
+- **`BACKEND_ORIGIN`** = your API base URL only, e.g. `https://api.yourdomain.com` (no path, no trailing slash).
+
+Set this for **Production** (and **Preview** if you use branch previews and have a staging API).
+
+### 3. DNS and domains (Cloudflare + Squarespace nameservers)
+
+- **Website:** add your **custom domain** on the Worker (**Custom domains**). Ensure **DNS** in Cloudflare has the records the dashboard shows (often automatic if the zone is on Cloudflare).
+- **API:** create **`api.yourdomain.com`** (or your chosen hostname) as a **CNAME** (or A/AAAA) to your API host’s target, **proxied or DNS-only** per your provider’s TLS docs.
+
+### 4. Final checks
+
+- Visit your **public site**; inventory and pages should load.
+- **Admin login** and **image upload** exercise the proxy and JWT end-to-end.
+
+---
+
 ## Vehicle images (stored in the database)
 
 Vehicle images are stored in **MongoDB GridFS**, not on the server’s filesystem. That way they move with the database when you change machines or deploy elsewhere.

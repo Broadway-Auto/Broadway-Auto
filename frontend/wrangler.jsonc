@@ -1,5 +1,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
+	// Production: set BACKEND_ORIGIN on this Worker (Dashboard → Settings → Variables and secrets)
+	// to your API’s public HTTPS URL, e.g. https://api.example.com — same URL your tunnel exposes to.
+	// Custom hostname for the site: Dashboard → this worker → Domains & Routes → Add → Custom domain
+	// (apex + www as needed). DNS must live in Cloudflare when using Squarespace nameservers → Cloudflare.
 	"main": ".open-next/worker.js",
 	"name": "broadway-auto-frontend",
 	"compatibility_date": "2025-03-01",
