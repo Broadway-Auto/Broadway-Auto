@@ -6,7 +6,10 @@
 	// (apex + www as needed). DNS must live in Cloudflare when using Squarespace nameservers → Cloudflare.
 	"main": ".open-next/worker.js",
 	"name": "broadway-auto-frontend",
-	"compatibility_date": "2025-03-01",
+	// On 2025-03-01, Worker vars/secrets are not applied to process.env; BACKEND_ORIGIN would stay
+	// empty and the API proxy would hit 127.0.0.1 (blocked by global_fetch_strictly_public) → 500 HTML.
+	// 2025-04-01+ populates process.env from dashboard vars when nodejs_compat is on.
+	"compatibility_date": "2025-04-01",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
 		"directory": ".open-next/assets",

@@ -3,14 +3,13 @@
  * Authorization) so auth-required calls (create/update/delete vehicle, upload)
  * work. Config rewrites do not reliably forward the Authorization header.
  */
-const BACKEND_ORIGIN =
-  process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
+import { getBackendOrigin } from "../../../../lib/server/backendOrigin";
 
 type RouteParams = { params: Promise<{ path: string[] }> };
 
 function buildBackendUrl(path: string[]): string {
   const pathStr = path.join("/");
-  const base = BACKEND_ORIGIN.replace(/\/+$/, "");
+  const base = getBackendOrigin();
   return `${base}/api/v1/${pathStr}`;
 }
 

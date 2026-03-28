@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
+import { getBackendOrigin } from "./lib/server/backendOrigin";
 
 /**
  * Rewrite /uploads/* to the backend with headers.
@@ -10,7 +9,7 @@ const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (pathname.startsWith("/uploads/")) {
-    const url = new URL(pathname + request.nextUrl.search, BACKEND_ORIGIN);
+    const url = new URL(pathname + request.nextUrl.search, getBackendOrigin());
     const requestHeaders = new Headers(request.headers);
     return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
