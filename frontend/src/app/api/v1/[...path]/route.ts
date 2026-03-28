@@ -7,10 +7,24 @@ import { getBackendOrigin } from "../../../../lib/server/backendOrigin";
 
 type RouteParams = { params: Promise<{ path: string[] }> };
 
-function buildBackendUrl(path: string[]): string {
-  const pathStr = path.join("/");
-  const base = getBackendOrigin();
-  return `${base}/api/v1/${pathStr}`;
+/** Same host (or www/apex of the same site) as BACKEND_ORIGIN → Worker fetch loops to itself → Cloudflare 1019. */
+function workerBackendLoopMessage(request: Request, backendBase: string): string | null {
+  const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
+  if (!host) return null;
+  let backendHost: string;
+  try {
+    backendHost = new URL(backendBase).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const stripWww = (h: string) => (h.startsWith("www.") ? h.slice(4) : h);
+  if (stripWww(host) === stripWww(backendHost)) {
+    return (
+      `BACKEND_ORIGIN must not use the same hostname as this site (${host}). ` +
+      `Set it to your .NET API URL only (e.g. https://api.broadwayautoutah.com from your tunnel), not ${backendHost}.`
+    );
+  }
+  return null;
 }
 
 function forwardRequestHeaders(request: Request): Headers {
@@ -43,7 +57,17 @@ async function proxy(request: Request, path: string[]): Promise<Response> {
     });
   }
 
-  const url = buildBackendUrl(path);
+  const backendBase = getBackendOrigin();
+  const loopMsg = workerBackendLoopMessage(request, backendBase);
+  if (loopMsg) {
+    return new Response(JSON.stringify({ message: loopMsg }), {
+      status: 502,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const pathStr = path.join("/");
+  const url = `${backendBase}/api/v1/${pathStr}`;
   const method = request.method;
   const headers = forwardRequestHeaders(request);
 

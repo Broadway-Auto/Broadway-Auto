@@ -1,0 +1,16 @@
+# VehicleInventory API — from repo root:
+#   copy docker.env.example docker.env   # fill Mongo + JWT (see file)
+#   docker compose up --build
+#
+# API: http://localhost:8080  (health: /health, swagger only in Development)
+# Point Cloudflare Tunnel at http://127.0.0.1:8080 for production.
+services:
+  api:
+    build:
+      context: ./backend/VehicleInventory
+      dockerfile: Dockerfile
+    container_name: broadway-api
+    ports:
+      - "8080:8080"
+    env_file:
+      - docker.env
