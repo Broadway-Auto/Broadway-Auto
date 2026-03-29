@@ -34,6 +34,10 @@ Use **`dotnet run`** (not `dotnet run dev`). Plain `dotnet run` uses the default
 
   **If you use MongoDB Atlas:** you may need to **allow this machine’s IP** so the backend can connect. In the [Atlas Console](https://cloud.mongodb.com/) → your project → **Network Access** → **Add IP Address**, add your current IP (or “Allow Access from Anywhere” `0.0.0.0/0` for development only). If the backend can’t reach Atlas, you’ll see connection errors or empty/error responses when loading inventory.
 
+  **MongoDB database name (dev vs prod):** The Next.js app on **localhost:3000** does not choose the database; the **.NET API** does. When the API runs with **`ASPNETCORE_ENVIRONMENT=Development`** (default for `dotnet run` from this repo), **`Program.cs` forces `MongoDb:DatabaseName` to `VehicleInventoryDev`**, after user secrets are loaded, so local API work does not accidentally use the production database name from secrets. The **connection string** still comes from user secrets or **`MongoDb__ConnectionString`** (same Atlas cluster is fine; only the logical database name is forced).
+
+  To point a **local** API at the **production** MongoDB database name, run the API with **`ASPNETCORE_ENVIRONMENT=Production`** (or Staging) for that session only—do not use Production against production data unless you intend to.
+
   **Admin login (add / edit / delete vehicles):** Admins are stored in MongoDB and can log in from anywhere with username and password. Browsing is public; only authenticated admins can create, update, or delete vehicles and upload images.
 
   1. **JWT secret** (min 32 characters; use a long random string):

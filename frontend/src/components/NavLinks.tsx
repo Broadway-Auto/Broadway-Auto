@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import { AdminMenuItems, DesktopAdminNavDropdown } from "./AdminNavMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { GOOGLE_MAPS_URL } from "../config/site";
 
@@ -34,10 +35,8 @@ export function LocationMapLink({ className = "" }: { className?: string }) {
   );
 }
 
-/** Left nav: Home, Saved, Reviews, About Us, Add Vehicle (when admin). Renders adjacent to the logo. */
+/** Left nav: Home, Saved, Reviews, About Us. Admin actions live under the Admin menu on the right. */
 export function NavLinksLeft() {
-  const { isAdmin, isLoading } = useAuth();
-
   return (
     <div className={`flex items-center gap-6 ${navLeftTextSize} text-muted`}>
       <Link href="/" className={linkClass}>
@@ -52,48 +51,15 @@ export function NavLinksLeft() {
       <Link href="/about" className={linkClass}>
         About Us
       </Link>
-      {!isLoading && isAdmin && (
-        <>
-          <Link href="/admin/sold" className={linkClass}>
-            Sold
-          </Link>
-          <Link href="/create" className={linkClass}>
-            Add Vehicle
-          </Link>
-        </>
-      )}
     </div>
   );
 }
 
-/** Right nav: Admin, Log out, theme toggle. */
+/** Right nav: Admin menu (login or dashboard links + log out), map pin, theme toggle. */
 export function NavLinksRight() {
-  const { isAdmin, isLoading, logout } = useAuth();
-
   return (
     <div className={`flex items-center gap-6 ${navRightTextSize} text-muted`}>
-      {!isLoading && (
-        <>
-          {isAdmin ? (
-            <>
-              <Link href="/admin" className={linkClass}>
-                Admin
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                className={linkClass}
-              >
-                Log out
-              </button>
-            </>
-          ) : (
-            <Link href="/admin/login" className={linkClass}>
-              Admin
-            </Link>
-          )}
-        </>
-      )}
+      <DesktopAdminNavDropdown linkClass={linkClass} />
       <LocationMapLink className="p-2 -m-0.5" />
       <ThemeToggle />
     </div>
@@ -104,7 +70,7 @@ export function NavLinksRight() {
 export function ResponsiveNav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const { isAdmin, isLoading, logout } = useAuth();
+  const { isLoading } = useAuth();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -181,38 +147,15 @@ export function ResponsiveNav() {
               <Link href="/about" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
                 About Us
               </Link>
-              {!isLoading && isAdmin && (
-                <>
-                  <Link href="/admin/sold" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                    Sold
-                  </Link>
-                  <Link href="/create" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                    Add Vehicle
-                  </Link>
-                </>
-              )}
               <div className="h-px bg-border my-2" />
               {!isLoading && (
-                <>
-                  {isAdmin ? (
-                    <>
-                      <Link href="/admin" className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                        Admin
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => { closeMenu(); logout(); }}
-                        className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg text-left w-full ${linkClass}`}
-                      >
-                        Log out
-                      </button>
-                    </>
-                  ) : (
-                    <Link href="/admin/login" className={`${navRightTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                      Admin
-                    </Link>
-                  )}
-                </>
+                <div className="flex flex-col gap-0.5 py-1">
+                  <p className={`${navRightTextSize} font-semibold text-foreground/90 px-3 pt-2 pb-1`}>Admin menu</p>
+                  <AdminMenuItems
+                    onNavigate={closeMenu}
+                    itemClassName={`${navRightTextSize} text-muted py-3 px-3 rounded-lg w-full ${linkClass}`}
+                  />
+                </div>
               )}
               <div className="flex items-center gap-2 py-3 px-3 mt-2">
                 <span className={`${navRightTextSize} text-muted`}>Theme</span>

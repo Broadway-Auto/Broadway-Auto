@@ -2,6 +2,39 @@ import { API_BASE } from "../config/api";
 
 const TOKEN_KEY = "broadway-auto-admin-token";
 
+/** Clear the session this many ms before JWT exp so we align with server rejection. */
+export const JWT_EXPIRY_SKEW_MS = 60_000;
+
+function base64UrlToJson(payload: string): Record<string, unknown> | null {
+  try {
+    let base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = base64.length % 4;
+    if (pad) base64 += "=".repeat(4 - pad);
+    const json = atob(base64);
+    const data = JSON.parse(json) as unknown;
+    return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** UTC ms when the JWT expires, or null if the token is not a valid JWT with an exp claim. */
+export function getJwtExpiresAtMs(token: string): number | null {
+  const parts = token.split(".");
+  if (parts.length < 2) return null;
+  const payload = base64UrlToJson(parts[1]);
+  if (!payload) return null;
+  const exp = payload.exp;
+  if (typeof exp !== "number" || !Number.isFinite(exp)) return null;
+  return exp * 1000;
+}
+
+export function isJwtExpired(token: string, nowMs = Date.now()): boolean {
+  const expMs = getJwtExpiresAtMs(token);
+  if (expMs === null) return true;
+  return nowMs >= expMs - JWT_EXPIRY_SKEW_MS;
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
@@ -63,6 +96,10 @@ export async function login(username: string, password: string): Promise<LoginRe
 export function authHeaders(): Record<string, string> {
   const token = getStoredToken();
   if (!token) return {};
+  if (isJwtExpired(token)) {
+    clearStoredTokenAndNotify();
+    return {};
+  }
   return {
     Authorization: `Bearer ${token}`,
     /** Proxy uses this when Authorization is stripped (e.g. by some runtimes). */

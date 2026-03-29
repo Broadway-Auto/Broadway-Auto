@@ -21,7 +21,12 @@ export async function getVehicles(includeArchived = false): Promise<VehicleDto[]
     if (includeArchived) params.set("includeArchived", "true");
     const qs = params.toString();
     const url = qs ? `${API_BASE}/vehicles?${qs}` : `${API_BASE}/vehicles`;
-    const res = await fetch(url, { cache: "no-store" });
+    const headers: Record<string, string> = includeArchived ? { ...authHeaders() } : {};
+    const res = await fetch(url, { cache: "no-store", headers });
+    if (res.status === 401 && includeArchived) {
+      clearStoredTokenAndNotify();
+      throw new Error(SESSION_EXPIRED_MESSAGE);
+    }
     await ensureOk(res, "Failed to fetch vehicles");
     return res.json();
   } catch (e) {

@@ -11,6 +11,16 @@ using ApiVersion = Asp.Versioning.ApiVersion;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Local `dotnet run` uses Development (see launchSettings.json). Next.js dev runs on localhost:3000
+// but the API picks the Mongo database from this process only. Pin the dev DB name here so it
+// wins over user secrets / older config that pointed at production. To run the API against the
+// production database locally, start with ASPNETCORE_ENVIRONMENT=Production (or Staging).
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddInMemoryCollection(
+        new Dictionary<string, string?> { ["MongoDb:DatabaseName"] = "VehicleInventoryDev" });
+}
+
 // Allow request body up to 50 MB for multi-file image uploads (Kestrel default is ~28.6 MB).
 builder.WebHost.ConfigureKestrel(serverOptions =>
 {

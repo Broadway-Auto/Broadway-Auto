@@ -51,6 +51,9 @@ namespace VehicleInventory.API.Controllers
             [FromQuery] bool includeArchived = false
             )
         {
+            if (includeArchived && !User.IsInRole("Admin"))
+                return Unauthorized(new { message = "Admin authentication is required to list archived vehicles." });
+
             var vehicles = await _vehicleService.SearchAsync(new VehicleSearchCriteria
             {
                 IncludeArchived = includeArchived,

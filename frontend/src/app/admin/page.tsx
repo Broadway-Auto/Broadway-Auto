@@ -46,7 +46,7 @@ export default function AdminPage() {
 
   return (
     <main className="p-8 max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">Admin</h1>
+      <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">Admin management</h1>
       <p className="text-muted text-sm mb-8">
         Add another admin user. They can log in from anywhere with their username and password.
       </p>

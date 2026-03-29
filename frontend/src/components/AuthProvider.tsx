@@ -1,7 +1,17 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { getStoredToken, clearStoredToken, setStoredToken, login as apiLogin, LoginResponse, AUTH_LOGOUT_EVENT } from "../lib/authApi";
+import {
+  getStoredToken,
+  setStoredToken,
+  login as apiLogin,
+  LoginResponse,
+  AUTH_LOGOUT_EVENT,
+  isJwtExpired,
+  getJwtExpiresAtMs,
+  clearStoredTokenAndNotify,
+  JWT_EXPIRY_SKEW_MS,
+} from "../lib/authApi";
 
 type AuthContextValue = {
   isAdmin: boolean;
@@ -17,14 +27,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setToken(getStoredToken());
-    setIsLoading(false);
-  }, []);
-
-  useEffect(() => {
     const onLogout = () => setToken(null);
     window.addEventListener(AUTH_LOGOUT_EVENT, onLogout);
+
+    queueMicrotask(() => {
+      const stored = getStoredToken();
+      if (stored && isJwtExpired(stored)) {
+        clearStoredTokenAndNotify();
+      } else {
+        setToken(stored);
+      }
+      setIsLoading(false);
+    });
+
     return () => window.removeEventListener(AUTH_LOGOUT_EVENT, onLogout);
+  }, []);
+
+  /** When the JWT hits exp, log out. (Timers in background tabs can fire late; visibility handler below covers that.) */
+  useEffect(() => {
+    if (!token) return;
+    if (isJwtExpired(token)) {
+      clearStoredTokenAndNotify();
+      return;
+    }
+    const expMs = getJwtExpiresAtMs(token);
+    if (expMs === null) {
+      clearStoredTokenAndNotify();
+      return;
+    }
+    const delay = Math.max(0, expMs - Date.now() - JWT_EXPIRY_SKEW_MS);
+    const id = window.setTimeout(() => {
+      clearStoredTokenAndNotify();
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [token]);
+
+  /** After the tab was backgrounded, re-check expiry (setTimeout may have been delayed). */
+  useEffect(() => {
+    const revalidate = () => {
+      const stored = getStoredToken();
+      if (stored && isJwtExpired(stored)) clearStoredTokenAndNotify();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") revalidate();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", revalidate);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", revalidate);
+    };
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
@@ -34,8 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    clearStoredToken();
-    setToken(null);
+    clearStoredTokenAndNotify();
   }, []);
 
   const value: AuthContextValue = {
