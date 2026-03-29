@@ -1,16 +1,19 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	// Production: set BACKEND_ORIGIN on this Worker (Dashboard → Settings → Variables and secrets)
-	// to your API’s public HTTPS URL, e.g. https://api.example.com — same URL your tunnel exposes to.
-	// Custom hostname for the site: Dashboard → this worker → Domains & Routes → Add → Custom domain
-	// (apex + www as needed). DNS must live in Cloudflare when using Squarespace nameservers → Cloudflare.
+	// Production: set BACKEND_ORIGIN (Variables) to your tunnel’s API URL, e.g. https://api.example.com
+	// Do NOT attach api.example.com as a custom domain on this Worker — only apex + www for the site.
+	// If api.* points here, server-side fetch loops → Cloudflare 1019; api DNS must be the tunnel CNAME only.
+	// Build env: leave NEXT_PUBLIC_API_BASE_URL unset so the browser uses same-origin /api/v1 (this proxy).
 	"main": ".open-next/worker.js",
 	"name": "broadwayautoutah",
 	// On 2025-03-01, Worker vars/secrets are not applied to process.env; BACKEND_ORIGIN would stay
 	// empty and the API proxy would hit 127.0.0.1 (blocked by global_fetch_strictly_public) → 500 HTML.
 	// 2025-04-01+ populates process.env from dashboard vars when nodejs_compat is on.
 	"compatibility_date": "2025-04-01",
-	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
 	"assets": {
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
@@ -24,5 +27,20 @@
 	],
 	"images": {
 		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": false,
+		"head_sampling_rate": 1,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"persist": true,
+			"invocation_logs": true
+		},
+		"traces": {
+			"enabled": false,
+			"persist": true,
+			"head_sampling_rate": 1
+		}
 	}
 }

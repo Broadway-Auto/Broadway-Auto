@@ -42,6 +42,7 @@ public class AdminUserRepository : IAdminUserRepository
 
         var doc = new AdminUserDocument
         {
+            Id = ObjectId.GenerateNewId().ToString(),
             Username = normalized,
             PasswordHash = passwordHash,
             CreatedAtUtc = DateTime.UtcNow
