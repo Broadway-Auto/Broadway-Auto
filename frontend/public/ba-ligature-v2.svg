@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <defs>
-    <!-- Neon Glow -->
+    <!-- Cyan fades in from the seam so it tapers onto B’s curves instead of sitting on top of pink -->
+    <linearGradient id="cyanSeamFade" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="92" y2="0">
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+      <stop offset="22%" stop-color="white" stop-opacity="0.2"/>
+      <stop offset="45%" stop-color="white" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="white" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="maskATapersToB" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect x="0" y="0" width="200" height="200" fill="url(#cyanSeamFade)"/>
+    </mask>
+
     <filter id="glowPink" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="3" result="blur"/>
       <feMerge>
@@ -18,28 +28,26 @@
     </filter>
   </defs>
 
-  <!-- CONSTANT STROKE WIDTH -->
-  <!-- B STRUCTURE -->
-  <g stroke="#FF2DA3" stroke-width="10" stroke-linecap="round" fill="none" filter="url(#glowPink)">
-    
-    <!-- Spine -->
-    <path d="M60 30 L60 170"/>
-
-    <!-- Top Bowl -->
-    <path d="M60 30 Q120 30 120 75 Q120 120 60 120"/>
-
-    <!-- Bottom Bowl -->
-    <path d="M60 120 Q120 120 120 170 Q120 170 60 170"/>
+  <!-- A first: conforms to B via parallel bowl (+11 x); mask tapers alpha at the seam; glow masked so less bleed into B -->
+  <g
+    stroke="#2EF2E6"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+    filter="url(#glowCyan)"
+    mask="url(#maskATapersToB)"
+  >
+    <!-- +11 vs B outline: inner edge of cyan clears pink’s outer edge (~65 at spine, ~126 at bulge) -->
+    <path d="M71 170 Q131 170 131 135 Q131 100 71 100 Q131 100 131 65 Q131 30 71 30 L141 30 L176 170"/>
+    <path d="M109 100 L158.5 100"/>
   </g>
 
-  <!-- A STRUCTURE (GEOMETRIC + ALIGNED) -->
-  <g stroke="#2EF2E6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#glowCyan)">
-    
-    <!-- A Legs -->
-    <path d="M95 170 L130 30 L165 170"/>
-
-    <!-- Crossbar (aligned with B mid) -->
-    <path d="M105 105 L155 105"/>
+  <!-- B on top so any residual overlap reads as pink; solid B -->
+  <g stroke="#FF2DA3" stroke-width="10" stroke-linecap="round" fill="none" filter="url(#glowPink)">
+    <path d="M60 30 L60 170"/>
+    <path d="M60 30 Q120 30 120 65 Q120 100 60 100"/>
+    <path d="M60 100 Q120 100 120 135 Q120 170 60 170"/>
   </g>
 
 </svg>

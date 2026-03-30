@@ -1946,17 +1946,24 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                         )}
                       </div>
                       {validUrls.length > 1 && (
-                        <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10" aria-hidden>
-                          {validUrls.map((_, i) => (
-                            <span
-                              key={i}
-                              className={`h-1.5 rounded-full transition-all duration-200 ${
-                                i === displayIndex
-                                  ? "w-4 bg-white/95 shadow-sm"
-                                  : "w-1.5 bg-white/50"
-                              }`}
-                            />
-                          ))}
+                        <div
+                          className={`absolute bottom-2 left-0 right-0 flex justify-center z-10 transition-opacity duration-200 ease-out ${
+                            isActive ? "opacity-100" : "opacity-[0.28]"
+                          }`}
+                          aria-hidden
+                        >
+                          <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-1.5 py-1 shadow-md backdrop-blur-sm dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+                            {validUrls.map((_, i) => (
+                              <span
+                                key={i}
+                                className={`rounded-full transition-all duration-200 ${
+                                  i === displayIndex
+                                    ? "bg-primary w-5 h-2 shadow-[0_0_0_1px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.2)]"
+                                    : "w-2 h-2 bg-muted ring-1 ring-foreground/20"
+                                }`}
+                              />
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>

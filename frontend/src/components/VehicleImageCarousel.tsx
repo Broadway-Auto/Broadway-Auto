@@ -295,20 +295,23 @@ export default function VehicleImageCarousel({
       </div>
 
       {hasMultiple && (
-        <div className="flex justify-center items-center gap-1.5 mt-3">
-          {imageUrls.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setIndex(i)}
-              className={`rounded-full transition-all duration-200 ease-out active:scale-110 ${
-                i === index
-                  ? "bg-primary w-5 h-2"
-                  : "w-2 h-2 bg-border hover:bg-muted"
-              }`}
-              aria-label={`Go to image ${i + 1}`}
-            />
-          ))}
+        <div className="flex justify-center mt-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-1.5 py-1 shadow-md backdrop-blur-sm dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)]">
+            {imageUrls.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setIndex(i)}
+                className={`rounded-full transition-all duration-200 ease-out active:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  i === index
+                    ? "bg-primary w-5 h-2 shadow-[0_0_0_1px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.2)]"
+                    : "w-2 h-2 bg-muted ring-1 ring-foreground/20 hover:bg-foreground/50"
+                }`}
+                aria-label={`Go to image ${i + 1}`}
+                aria-current={i === index ? "true" : undefined}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>
