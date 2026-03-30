@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <defs>
     <!-- Cyan fades in from the seam so it tapers onto B’s curves instead of sitting on top of pink -->
-    <linearGradient id="cyanSeamFade" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="92" y2="0">
+    <linearGradient id="cyanSeamFade" gradientUnits="userSpaceOnUse" x1="49" y1="0" x2="85" y2="0">
       <stop offset="0%" stop-color="white" stop-opacity="0"/>
       <stop offset="22%" stop-color="white" stop-opacity="0.2"/>
       <stop offset="45%" stop-color="white" stop-opacity="0.92"/>
@@ -28,7 +28,7 @@
     </filter>
   </defs>
 
-  <!-- A first: conforms to B via parallel bowl (+11 x); mask tapers alpha at the seam; glow masked so less bleed into B -->
+  <!-- A parallels B (+8 x vs pink spine/bulge): tighter seam so bowls hug B with less gap -->
   <g
     stroke="#2EF2E6"
     stroke-width="10"
@@ -38,16 +38,14 @@
     filter="url(#glowCyan)"
     mask="url(#maskATapersToB)"
   >
-    <!-- +11 vs B outline: inner edge of cyan clears pink’s outer edge (~65 at spine, ~126 at bulge) -->
-    <path d="M71 170 Q131 170 131 135 Q131 100 71 100 Q131 100 131 65 Q131 30 71 30 L141 30 L176 170"/>
-    <path d="M109 100 L158.5 100"/>
+    <path d="M60 170 L88 170 Q132 170 132 135 Q132 100 60 100 L82 100 Q132 100 132 65 Q132 30 60 30 L82 30 L149 30 L191 170"/>
+    <path d="M106 100 L170 100"/>
   </g>
 
-  <!-- B on top so any residual overlap reads as pink; solid B -->
   <g stroke="#FF2DA3" stroke-width="10" stroke-linecap="round" fill="none" filter="url(#glowPink)">
-    <path d="M60 30 L60 170"/>
-    <path d="M60 30 Q120 30 120 65 Q120 100 60 100"/>
-    <path d="M60 100 Q120 100 120 135 Q120 170 60 170"/>
+    <path d="M52 30 L52 170"/>
+    <path d="M52 30 L74 30 Q124 30 124 65 Q124 100 52 100"/>
+    <path d="M52 100 L74 100 Q124 100 124 135 Q124 170 80 170 L52 170"/>
   </g>
 
 </svg>
