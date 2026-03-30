@@ -35,6 +35,32 @@ export function isJwtExpired(token: string, nowMs = Date.now()): boolean {
   return nowMs >= expMs - JWT_EXPIRY_SKEW_MS;
 }
 
+export type AdminRoleLevel = "Owner" | "Admin";
+
+/** From JWT payload claim `admin_role` (set by API). */
+/** Login name from JWT (short `username` claim). */
+export function getJwtUsername(token: string | null): string | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length < 2) return null;
+  const payload = base64UrlToJson(parts[1]);
+  if (!payload) return null;
+  const u = payload.username;
+  return typeof u === "string" && u.length > 0 ? u : null;
+}
+
+export function getJwtAdminRole(token: string | null): AdminRoleLevel | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length < 2) return null;
+  const payload = base64UrlToJson(parts[1]);
+  if (!payload) return null;
+  const r = payload.admin_role;
+  if (r === "Owner") return "Owner";
+  if (r === "Admin") return "Admin";
+  return null;
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
@@ -77,6 +103,7 @@ export const SESSION_EXPIRED_MESSAGE = "Session expired. Please log in again.";
 export interface LoginResponse {
   token: string;
   expiresInSeconds: number;
+  role?: AdminRoleLevel;
 }
 
 export async function login(username: string, password: string): Promise<LoginResponse> {
@@ -107,12 +134,16 @@ export function authHeaders(): Record<string, string> {
   };
 }
 
-/** Create a new admin user (requires existing admin to be logged in). */
-export async function createAdminUser(username: string, password: string): Promise<{ message: string }> {
+/** Create a new admin user (Owners only; API enforces). */
+export async function createAdminUser(
+  username: string,
+  password: string,
+  role: AdminRoleLevel = "Admin"
+): Promise<{ message: string }> {
   const res = await fetch(`${API_BASE}/auth/admin-users`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ username: username.trim(), password }),
+    body: JSON.stringify({ username: username.trim(), password, role }),
   });
   const data = (await res.json().catch(() => ({}))) as { message?: string };
   if (!res.ok) throw new Error(data.message ?? "Failed to create admin user");

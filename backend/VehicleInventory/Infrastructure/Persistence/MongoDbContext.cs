@@ -32,6 +32,9 @@ namespace VehicleInventory.Infrastructure.Persistence
         public IMongoCollection<AdminUserDocument> AdminUsers
             => GetCollection<AdminUserDocument>("adminUsers");
 
+        public IMongoCollection<AdminAuditLogDocument> AdminAuditLogs
+            => GetCollection<AdminAuditLogDocument>("adminAuditLogs");
+
         public IMongoCollection<VehicleInquiryDocument> Inquiries
             => GetCollection<VehicleInquiryDocument>("inquiries");
 

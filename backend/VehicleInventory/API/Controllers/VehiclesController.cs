@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Reflection;
-using System.Threading.Tasks;
+using VehicleInventory.API;
 using VehicleInventory.API.Contracts.Mapping;
 using VehicleInventory.API.Contracts.Requests;
 using VehicleInventory.API.Contracts.Responses;
@@ -16,11 +15,15 @@ namespace VehicleInventory.API.Controllers
     public class VehiclesController : ControllerBase
     {
         private readonly IVehicleService _vehicleService;
+        private readonly IAdminAuditService _audit;
 
-        public VehiclesController(IVehicleService vehicleService)
+        public VehiclesController(IVehicleService vehicleService, IAdminAuditService audit)
         {
             _vehicleService = vehicleService;
+            _audit = audit;
         }
+
+        private string Actor => User.Identity?.Name ?? "";
 
         [HttpGet]
         public async Task<IActionResult> GetVehicles(
@@ -107,6 +110,8 @@ namespace VehicleInventory.API.Controllers
         {
             var vehicle = request.ToDomain();
             vehicle = await _vehicleService.CreateAsync(vehicle);
+            _audit.Log(Actor, AuditActions.VehicleCreated, "Vehicle", vehicle.Id.ToString(),
+                $"{vehicle.Year} {vehicle.Make} {vehicle.Model}".Trim());
 
             // Fully qualify the ToDto method to resolve ambiguity
             return CreatedAtAction(
@@ -117,7 +122,15 @@ namespace VehicleInventory.API.Controllers
 
         [HttpDelete("{id:guid}")]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> DeleteVehicleAsync(Guid id) => await _vehicleService.DeleteAsync(id) ? NoContent() : NotFound();
+        public async Task<IActionResult> DeleteVehicleAsync(Guid id)
+        {
+            var existing = await _vehicleService.GetByIdAsync(id);
+            if (existing is null) return NotFound();
+            var summary = $"{existing.Year} {existing.Make} {existing.Model}".Trim();
+            if (!await _vehicleService.DeleteAsync(id)) return NotFound();
+            _audit.Log(Actor, AuditActions.VehicleDeleted, "Vehicle", id.ToString(), summary);
+            return NoContent();
+        }
 
         [HttpPut("{id:guid}")]
         [Authorize(Roles = "Admin")]
@@ -126,9 +139,23 @@ namespace VehicleInventory.API.Controllers
             var existingVehicle = await _vehicleService.GetByIdAsync(id);
             if (existingVehicle is null)
                 return NotFound();
+            var wasArchived = existingVehicle.IsArchived;
             existingVehicle.ApplyUpdates(request);
+            var archivedNow = existingVehicle.IsArchived;
             var result = await _vehicleService.UpdateAsync(id, existingVehicle);
-            return result is null ? NotFound() : Ok(VehicleMappings.ToDto(result));
+            if (result is null) return NotFound();
+
+            var summary = $"{result.Year} {result.Make} {result.Model}".Trim();
+            string action;
+            if (!wasArchived && archivedNow)
+                action = AuditActions.VehicleMarkedSold;
+            else if (wasArchived && !archivedNow)
+                action = AuditActions.VehicleRestored;
+            else
+                action = AuditActions.VehicleUpdated;
+            _audit.Log(Actor, action, "Vehicle", id.ToString(), summary);
+
+            return Ok(VehicleMappings.ToDto(result));
         }
     }
 }

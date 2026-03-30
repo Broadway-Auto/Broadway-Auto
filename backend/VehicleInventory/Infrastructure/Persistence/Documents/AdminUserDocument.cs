@@ -19,4 +19,10 @@ public class AdminUserDocument
     public string PasswordHash { get; set; } = "";
 
     public DateTime CreatedAtUtc { get; set; }
+
+    /// <summary>Owner = full admin management; Admin = standard access.</summary>
+    public string Role { get; set; } = "Admin";
+
+    /// <summary>Updated when the admin makes an authenticated API request (throttled).</summary>
+    public DateTime? LastSeenAtUtc { get; set; }
 }

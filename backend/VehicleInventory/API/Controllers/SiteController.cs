@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using VehicleInventory.API;
 using VehicleInventory.API.Contracts.Requests;
 using VehicleInventory.API.Contracts.Responses;
+using VehicleInventory.Application.Services;
 using VehicleInventory.Infrastructure.Persistence.Documents;
 using VehicleInventory.Infrastructure.Repositories;
 
@@ -14,12 +16,16 @@ public class SiteController : ControllerBase
 {
     private readonly IAboutSiteRepository _about;
     private readonly IHostEnvironment _environment;
+    private readonly IAdminAuditService _audit;
 
-    public SiteController(IAboutSiteRepository about, IHostEnvironment environment)
+    public SiteController(IAboutSiteRepository about, IHostEnvironment environment, IAdminAuditService audit)
     {
         _about = about;
         _environment = environment;
+        _audit = audit;
     }
+
+    private string Actor => User.Identity?.Name ?? "";
 
     private static AboutSiteDto DefaultDto() => new()
     {
@@ -73,6 +79,7 @@ public class SiteController : ControllerBase
         };
 
         await _about.UpsertAsync(doc, cancellationToken);
+        _audit.Log(Actor, AuditActions.AboutSiteUpdated, "AboutSite", _environment.EnvironmentName, doc.Tagline);
 
         return Ok(new AboutSiteDto
         {

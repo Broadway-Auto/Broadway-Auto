@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   getStoredToken,
   setStoredToken,
@@ -11,11 +11,16 @@ import {
   getJwtExpiresAtMs,
   clearStoredTokenAndNotify,
   JWT_EXPIRY_SKEW_MS,
+  getJwtAdminRole,
+  type AdminRoleLevel,
 } from "../lib/authApi";
 
 type AuthContextValue = {
   isAdmin: boolean;
   isLoading: boolean;
+  /** Owner can manage other admins; derived from JWT. */
+  isOwner: boolean;
+  adminRole: AdminRoleLevel | null;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
 };
@@ -89,9 +94,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearStoredTokenAndNotify();
   }, []);
 
+  const adminRole = useMemo(() => getJwtAdminRole(token), [token]);
+  const isOwner = adminRole === "Owner";
+
   const value: AuthContextValue = {
     isAdmin: !!token,
     isLoading,
+    isOwner,
+    adminRole,
     login,
     logout,
   };

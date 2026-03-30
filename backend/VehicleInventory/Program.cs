@@ -1,8 +1,10 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using VehicleInventory.API.Middleware;
 using VehicleInventory.Application.Services;
+using VehicleInventory.Domain.Models;
 using VehicleInventory.Infrastructure.Persistence;
 using VehicleInventory.Infrastructure.Repositories;
 using VehicleInventory.Infrastructure.Services;
@@ -116,8 +118,11 @@ var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role,
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
@@ -128,7 +133,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("OwnerOnly", policy =>
+        policy.RequireClaim("admin_role", AdminRoles.Owner));
+});
 
 #endregion
 
@@ -139,6 +148,9 @@ builder.Services.AddScoped<IAboutSiteRepository, AboutSiteRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<IAdminAuditLogRepository, AdminAuditLogRepository>();
+builder.Services.AddSingleton<IAdminAuditService, AdminAuditService>();
+builder.Services.AddHostedService<AdminLegacyRoleBootstrap>();
 builder.Services.Configure<ContactEmailSettings>(builder.Configuration.GetSection(ContactEmailSettings.SectionName));
 builder.Services.AddScoped<IContactNotificationService, ContactEmailService>();
 var app = builder.Build();
@@ -180,6 +192,7 @@ app.UseStaticFiles(new StaticFileOptions
 #endregion
 
 app.UseAuthentication();
+app.UseMiddleware<AdminActivityMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

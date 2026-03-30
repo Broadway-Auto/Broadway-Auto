@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using VehicleInventory.Application.Services;
+using VehicleInventory.Domain.Models;
+using VehicleInventory.Infrastructure.Persistence.Documents;
 using VehicleInventory.Infrastructure.Settings;
+using VehicleInventory.API;
 
 namespace VehicleInventory.API.Controllers;
 
@@ -19,29 +22,37 @@ public class AuthController : ControllerBase
     private readonly JwtSettings _jwt;
     private readonly IWebHostEnvironment _env;
     private readonly AdminSeedSettings _seedSettings;
+    private readonly IAdminAuditService _audit;
 
     public AuthController(
         IAdminUserRepository adminUsers,
         IOptions<JwtSettings> jwt,
         IWebHostEnvironment env,
-        IOptions<AdminSeedSettings> seedSettings)
+        IOptions<AdminSeedSettings> seedSettings,
+        IAdminAuditService audit)
     {
         _adminUsers = adminUsers;
         _jwt = jwt.Value;
         _env = env;
         _seedSettings = seedSettings.Value;
+        _audit = audit;
     }
 
-    private string GenerateJwt(string username)
+    private string Actor => User.Identity?.Name ?? "";
+
+    private string GenerateJwt(AdminUserDocument user)
     {
         var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_jwt.SecretKey ?? ""));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var expires = DateTime.UtcNow.AddMinutes(_jwt.ExpirationMinutes);
+        var adminRole = AdminRoles.NormalizeOrDefault(user.Role);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.Name, username),
-            new Claim(ClaimTypes.Role, "Admin")
+            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Role, "Admin"),
+            new("admin_role", adminRole),
+            new("username", user.Username)
         };
 
         var token = new JwtSecurityToken(
@@ -71,7 +82,6 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// One-time seed: create the first admin when there are no admins yet. Requires AdminSeed:SecretKey in config to match.
-    /// After this, use POST /api/v1/auth/admin-users (as an existing admin) to add more admins.
     /// </summary>
     [HttpPost("seed-admin")]
     public async Task<IActionResult> SeedAdmin([FromBody] SeedAdminRequest? request, CancellationToken cancellationToken)
@@ -91,12 +101,13 @@ public class AuthController : ControllerBase
 
         var username = request.Username.Trim();
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-        await _adminUsers.CreateAsync(username, passwordHash, cancellationToken);
+        var created = await _adminUsers.CreateAsync(username, passwordHash, AdminRoles.Owner, cancellationToken);
+        _audit.Log(created.Username, AuditActions.AdminUserCreated, "AdminUser", created.Id, $"{username} ({AdminRoles.Owner})");
         return Ok(new { message = "First admin created. You can now log in with this username and password." });
     }
 
     /// <summary>
-    /// Admin login. Returns a JWT for use in Authorization: Bearer header. Admins are stored in the database and can log in from anywhere.
+    /// Admin login. Returns a JWT for use in Authorization: Bearer header.
     /// </summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
@@ -111,20 +122,22 @@ public class AuthController : ControllerBase
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             return Unauthorized(new { message = "Invalid username or password." });
 
-        var token = GenerateJwt(user.Username);
+        var token = GenerateJwt(user);
         var expiresIn = TimeSpan.FromMinutes(_jwt.ExpirationMinutes);
+        var role = AdminRoles.NormalizeOrDefault(user.Role);
         return Ok(new
         {
             token,
-            expiresInSeconds = (int)expiresIn.TotalSeconds
+            expiresInSeconds = (int)expiresIn.TotalSeconds,
+            role
         });
     }
 
     /// <summary>
-    /// Create a new admin user. Requires an existing admin to be logged in. New admins can log in from anywhere with their username and password.
+    /// Create a new admin user. Owners only. Optional role (default Admin).
     /// </summary>
     [HttpPost("admin-users")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "OwnerOnly")]
     public async Task<IActionResult> CreateAdminUser([FromBody] CreateAdminRequest? request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request?.Username) || string.IsNullOrWhiteSpace(request.Password))
@@ -135,10 +148,12 @@ public class AuthController : ControllerBase
 
         var username = request.Username.Trim();
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+        var targetRole = AdminRoles.NormalizeOrDefault(request.Role);
         try
         {
-            await _adminUsers.CreateAsync(username, passwordHash, cancellationToken);
-            return Ok(new { message = $"Admin '{username}' created. They can log in from anywhere with this username and password." });
+            var created = await _adminUsers.CreateAsync(username, passwordHash, targetRole, cancellationToken);
+            _audit.Log(Actor, AuditActions.AdminUserCreated, "AdminUser", created.Id, $"{username} ({targetRole})");
+            return Ok(new { message = $"Admin '{username}' created with role {targetRole}." });
         }
         catch (InvalidOperationException ex)
         {
@@ -169,4 +184,6 @@ public class CreateAdminRequest
 {
     public string? Username { get; set; }
     public string? Password { get; set; }
+    /// <summary>Owner or Admin (default Admin).</summary>
+    public string? Role { get; set; }
 }

@@ -53,9 +53,10 @@ Use **`dotnet run`** (not `dotnet run dev`). Plain `dotnet run` uses the default
      curl -X POST http://localhost:5216/api/v1/auth/seed-admin -H "Content-Type: application/json" -d "{\"secretKey\":\"a-secret-only-you-know\",\"username\":\"admin\",\"password\":\"YourSecurePassword\"}"
      ```
   3. **Log in** in the app via **Admin** in the nav using that username and password. After login you’ll see **Add Vehicle**, **Edit**, and **Delete** on vehicle pages.
-  4. **Add more admins:** Any logged-in admin can create another admin (e.g. from the **Admin** page after logging in, or via API):
+  4. **Roles:** Existing databases without a `role` field are migrated at startup so every admin is an **Owner** (full access, including inviting/removing admins). New invites default to **Admin** unless an Owner sets **Owner**. **Admins** can use the site and see the team/activity log; **Owners** can also change roles, set passwords, and remove admins. After upgrading the API, **sign out and sign in once** so your JWT includes the new claims.
+  5. **Add more admins:** Owners can create admins from **Admin management** (or via API):
      ```bash
-     curl -X POST http://localhost:5216/api/v1/auth/admin-users -H "Content-Type: application/json" -H "Authorization: Bearer YOUR_JWT_TOKEN" -d "{\"username\":\"another_admin\",\"password\":\"AtLeast8Chars\"}"
+     curl -X POST http://localhost:5216/api/v1/auth/admin-users -H "Content-Type: application/json" -H "Authorization: Bearer OWNER_JWT" -d "{\"username\":\"another_admin\",\"password\":\"AtLeast8Chars\",\"role\":\"Admin\"}"
      ```
      New admins can log in from any device or location with their username and password.
 
