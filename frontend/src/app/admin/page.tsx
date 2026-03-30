@@ -193,7 +193,8 @@ export default function AdminPage() {
               </thead>
               <tbody className="divide-y divide-border bg-card/40">
                 {usersPayload.users.map((u) => {
-                  const isYou = myUsername && u.username.toLowerCase() === myUsername.toLowerCase();
+                  const isYou =
+                    !!myUsername && u.username.toLowerCase() === myUsername.toLowerCase();
                   const soleOwnerLocked = u.role === "Owner" && ownerCount <= 1;
                   return (
                     <tr key={u.id} className="hover:bg-surface-hover/50">
