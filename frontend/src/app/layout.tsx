@@ -38,6 +38,9 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Broadway Auto | Quality Pre-Owned Vehicles",
   description: "Quality vehicles, transparently priced and carefully inspected. Find your next ride.",
+  icons: {
+    icon: [{ url: "/favicon-mark.svg", type: "image/svg+xml" }],
+  },
 };
 
 const themeScript = `
