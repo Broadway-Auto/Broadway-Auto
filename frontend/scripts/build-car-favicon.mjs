@@ -9,8 +9,11 @@ import { execSync } from "child_process";
 
 const raw = fs.readFileSync("public/ba-logo-nb3.svg", "utf8");
 
-/** Tight crop on the car (excludes most of the magenta road band and the wordmark area). */
-const CAR_VIEWBOX = { x: 102, y: 88, w: 96, h: 88 };
+/**
+ * Frame the whole vehicle: include roof to tires (art goes to ~y=219) and full width of the car
+ * before the wordmark (~x<235). Slight padding so nothing clips at the tab edge.
+ */
+const CAR_VIEWBOX = { x: 74, y: 62, w: 158, h: 158 };
 
 function slicePathBlock(n) {
   const start = raw.indexOf(`<path id="path${n}"`);
