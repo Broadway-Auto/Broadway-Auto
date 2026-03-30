@@ -19,7 +19,11 @@ namespace VehicleInventory.Application.Services
 
         Task<IReadOnlyList<Vehicle>> SearchAsync(VehicleSearchCriteria searchCriteria);
 
-        Task<Vehicle?> GetByIdAsync(Guid id);
+        Task<Vehicle?> GetByIdAsync(Guid id, bool recordView = false);
+
+        /// <summary>Track or untrack an anonymous visitor saving a vehicle; updates SaveCount.</summary>
+        Task<RecordVisitorSaveResult> RecordVisitorSaveAsync(Guid vehicleId, string visitorId, bool saved, CancellationToken cancellationToken = default);
+
         Task<Vehicle> CreateAsync(Vehicle vehicle);
 
         Task<Vehicle?> UpdateAsync(Guid id, Vehicle updatedVehicle);

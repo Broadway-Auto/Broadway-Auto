@@ -1,5 +1,6 @@
+using Microsoft.Extensions.Hosting;
 using VehicleInventory.Domain.Models;
-using VehicleInventory.Infrastructure.Repositories; 
+using VehicleInventory.Infrastructure.Repositories;
 
 namespace VehicleInventory.Application.Services
 {
@@ -31,15 +32,42 @@ namespace VehicleInventory.Application.Services
     /// 
     /// </comments>
 
-    public class VehicleService(IVehicleRepository repo) : IVehicleService
+    public class VehicleService(IVehicleRepository repo, IVehicleSaveRepository saves, IHostEnvironment env) : IVehicleService
     {
         private readonly IVehicleRepository _repo = repo;
+        private readonly IVehicleSaveRepository _saves = saves;
+        private readonly IHostEnvironment _env = env;
 
         public Task<IReadOnlyList<Vehicle>> SearchAsync(VehicleSearchCriteria criteria)
             => _repo.SearchAsync(criteria);
 
-        public Task<Vehicle?> GetByIdAsync(Guid id)
-            => _repo.GetByIdAsync(id);
+        public Task<Vehicle?> GetByIdAsync(Guid id, bool recordView = false)
+            => _repo.GetByIdAsync(id, recordView);
+
+        public async Task<RecordVisitorSaveResult> RecordVisitorSaveAsync(Guid vehicleId, string visitorId, bool saved, CancellationToken cancellationToken = default)
+        {
+            if (!Guid.TryParse(visitorId, out _))
+                return new RecordVisitorSaveResult(false, 0, "visitorId must be a UUID.");
+
+            var existing = await _repo.GetByIdAsync(vehicleId);
+            if (existing is null)
+                return new RecordVisitorSaveResult(false, 0, "Vehicle not found.");
+
+            var environment = _env.EnvironmentName;
+            if (saved)
+            {
+                var added = await _saves.TryRegisterSaveAsync(vehicleId, visitorId, environment, cancellationToken);
+                if (added) await _repo.AdjustSaveCountAsync(vehicleId, 1);
+            }
+            else
+            {
+                var removed = await _saves.TryUnregisterSaveAsync(vehicleId, visitorId, environment, cancellationToken);
+                if (removed) await _repo.AdjustSaveCountAsync(vehicleId, -1);
+            }
+
+            var updated = await _repo.GetByIdAsync(vehicleId);
+            return new RecordVisitorSaveResult(true, updated?.SaveCount ?? 0, null);
+        }
 
         public async Task<Vehicle> CreateAsync(Vehicle vehicle)
         {

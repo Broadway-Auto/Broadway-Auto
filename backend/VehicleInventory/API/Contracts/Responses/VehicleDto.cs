@@ -54,5 +54,9 @@ namespace VehicleInventory.API.Contracts.Responses
         public string? SoldTo { get; init; }
         public DateTime? SoldDate { get; init; }
         public string? SoldComments { get; init; }
+
+        public int ViewCount { get; init; }
+
+        public int SaveCount { get; init; }
     }
 }

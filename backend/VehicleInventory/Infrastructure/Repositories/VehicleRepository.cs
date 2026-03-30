@@ -119,10 +119,39 @@ namespace VehicleInventory.Infrastructure.Repositories
             return [.. docs.Select(d => d.ToDomain())];
         }
 
-        public async Task<Vehicle?> GetByIdAsync(Guid id)
+        public async Task<Vehicle?> GetByIdAsync(Guid id, bool recordView = false)
         {
-            var doc = await _collection.Find(x => x.Id == id && x.Environment == _environment.EnvironmentName).FirstOrDefaultAsync();
-            return doc?.ToDomain();
+            if (recordView)
+            {
+                var filter = Builders<VehicleDocument>.Filter.And(
+                    Builders<VehicleDocument>.Filter.Eq(x => x.Id, id),
+                    Builders<VehicleDocument>.Filter.Eq(x => x.Environment, _environment.EnvironmentName));
+                var update = Builders<VehicleDocument>.Update.Inc(x => x.ViewCount, 1);
+                var options = new FindOneAndUpdateOptions<VehicleDocument> { ReturnDocument = ReturnDocument.After };
+                var doc = await _collection.FindOneAndUpdateAsync(filter, update, options);
+                return doc?.ToDomain();
+            }
+
+            var docRead = await _collection.Find(x => x.Id == id && x.Environment == _environment.EnvironmentName).FirstOrDefaultAsync();
+            return docRead?.ToDomain();
+        }
+
+        public async Task AdjustSaveCountAsync(Guid vehicleId, int delta)
+        {
+            if (delta == 0) return;
+
+            var filterBase = Builders<VehicleDocument>.Filter.And(
+                Builders<VehicleDocument>.Filter.Eq(x => x.Id, vehicleId),
+                Builders<VehicleDocument>.Filter.Eq(x => x.Environment, _environment.EnvironmentName));
+
+            if (delta > 0)
+            {
+                await _collection.UpdateOneAsync(filterBase, Builders<VehicleDocument>.Update.Inc(x => x.SaveCount, delta));
+                return;
+            }
+
+            var filter = Builders<VehicleDocument>.Filter.And(filterBase, Builders<VehicleDocument>.Filter.Gt(x => x.SaveCount, 0));
+            await _collection.UpdateOneAsync(filter, Builders<VehicleDocument>.Update.Inc(x => x.SaveCount, delta));
         }
 
         public async Task CreateAsync(Vehicle vehicle)

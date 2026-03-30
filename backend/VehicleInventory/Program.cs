@@ -149,6 +149,7 @@ builder.Services.AddAuthorization(options =>
 
 #region Application Services
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+builder.Services.AddScoped<IVehicleSaveRepository, VehicleSaveRepository>();
 builder.Services.AddScoped<IAboutSiteRepository, AboutSiteRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();

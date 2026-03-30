@@ -41,7 +41,9 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 SoldPrice = doc.SoldPrice,
                 SoldTo = doc.SoldTo,
                 SoldDate = doc.SoldDate,
-                SoldComments = doc.SoldComments
+                SoldComments = doc.SoldComments,
+                ViewCount = doc.ViewCount,
+                SaveCount = doc.SaveCount
             };
             foreach (var url in doc.ImageUrls ?? [])
                 vehicle.ImageUrls?.Add(url);
@@ -94,7 +96,9 @@ namespace VehicleInventory.Infrastructure.Persistence.Mappings
                 SoldPrice = domain.SoldPrice,
                 SoldTo = domain.SoldTo,
                 SoldDate = domain.SoldDate,
-                SoldComments = domain.SoldComments
+                SoldComments = domain.SoldComments,
+                ViewCount = domain.ViewCount,
+                SaveCount = domain.SaveCount
             };
     }
 }

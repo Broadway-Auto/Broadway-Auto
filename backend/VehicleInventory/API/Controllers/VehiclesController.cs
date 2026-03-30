@@ -94,14 +94,33 @@ namespace VehicleInventory.API.Controllers
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetVehicleById(Guid id)
+        public async Task<IActionResult> GetVehicleById(Guid id, [FromQuery] bool recordView = false)
         {
-            var vehicle = await _vehicleService.GetByIdAsync(id);
+            var isAdmin = User.IsInRole("Admin");
+            var shouldCount = recordView && !isAdmin;
+            var vehicle = await _vehicleService.GetByIdAsync(id, shouldCount);
 
             // Fully qualify the ToDto method to resolve ambiguity
             return vehicle is null
                 ? NotFound()
                 : Ok(VehicleMappings.ToDto(vehicle));
+        }
+
+        /// <summary>Register or remove an anonymous visitor save (one row per visitor per vehicle). Returns updated saveCount.</summary>
+        [HttpPost("{id:guid}/saved")]
+        public async Task<IActionResult> RecordSaved(Guid id, [FromBody] RecordVehicleSaveRequest? body, CancellationToken cancellationToken)
+        {
+            if (User.IsInRole("Admin"))
+            {
+                var v = await _vehicleService.GetByIdAsync(id);
+                return v is null ? NotFound() : Ok(new { saveCount = v.SaveCount });
+            }
+
+            var visitorId = body?.VisitorId?.Trim() ?? "";
+            var result = await _vehicleService.RecordVisitorSaveAsync(id, visitorId, body?.Saved ?? false, cancellationToken);
+            if (!result.Ok)
+                return BadRequest(new { message = result.ErrorMessage ?? "Could not update save." });
+            return Ok(new { saveCount = result.SaveCount });
         }
 
         [HttpPost]

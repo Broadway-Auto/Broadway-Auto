@@ -3,6 +3,11 @@ import { authHeaders, clearStoredTokenAndNotify, SESSION_EXPIRED_MESSAGE } from 
 import { VehicleDto } from "../models/Vehicle";
 import { CreateVehicleRequest } from "../models/CreateVehicleRequest";
 
+/** Dispatched when POST /vehicles/{id}/saved succeeds so lists can patch saveCount. */
+export const VEHICLE_SAVE_COUNT_EVENT = "broadway-auto-vehicle-save-count";
+
+export type VehicleSaveCountDetail = { vehicleId: string; saveCount: number };
+
 async function ensureOk(res: Response, fallbackMessage: string): Promise<void> {
   if (res.ok) return;
   let detail = fallbackMessage;
@@ -43,6 +48,10 @@ const VEHICLE_CACHE_MAX = 30;
 const vehicleCache = new Map<string, { data: VehicleDto; at: number }>();
 const inFlight = new Map<string, Promise<VehicleDto>>();
 
+function vehicleCacheKey(id: string, recordView: boolean): string {
+  return `${id}\0${recordView ? "1" : "0"}`;
+}
+
 function pruneVehicleCache(): void {
   if (vehicleCache.size <= VEHICLE_CACHE_MAX) return;
   const entries = [...vehicleCache.entries()].sort((a, b) => a[1].at - b[1].at);
@@ -52,30 +61,60 @@ function pruneVehicleCache(): void {
 
 /** Invalidate cached vehicle (call after update/delete so next view is fresh). */
 export function invalidateVehicleCache(id: string): void {
-  vehicleCache.delete(id);
+  vehicleCache.delete(vehicleCacheKey(id, false));
+  vehicleCache.delete(vehicleCacheKey(id, true));
 }
 
-export async function getVehicle(id: string): Promise<VehicleDto> {
-  const cached = vehicleCache.get(id);
+export type GetVehicleOptions = { recordView?: boolean };
+
+export async function getVehicle(id: string, options?: GetVehicleOptions): Promise<VehicleDto> {
+  const recordView = options?.recordView === true;
+  const key = vehicleCacheKey(id, recordView);
+  const cached = vehicleCache.get(key);
   if (cached) return cached.data;
 
-  let promise = inFlight.get(id);
+  let promise = inFlight.get(key);
   if (promise) return promise;
 
   promise = (async () => {
     try {
-      const response = await fetch(`${API_BASE}/vehicles/${id}`);
+      const qs = recordView ? "?recordView=true" : "";
+      const response = await fetch(`${API_BASE}/vehicles/${id}${qs}`, {
+        cache: "no-store",
+        headers: { ...authHeaders() },
+      });
       if (!response.ok) throw new Error("Failed to fetch vehicle");
       const data = (await response.json()) as VehicleDto;
-      vehicleCache.set(id, { data, at: Date.now() });
+      vehicleCache.set(key, { data, at: Date.now() });
       pruneVehicleCache();
       return data;
     } finally {
-      inFlight.delete(id);
+      inFlight.delete(key);
     }
   })();
-  inFlight.set(id, promise);
+  inFlight.set(key, promise);
   return promise;
+}
+
+/** Register or remove this browser's save for analytics (distinct visitors per vehicle). */
+export async function recordVehicleSave(vehicleId: string, visitorId: string, saved: boolean): Promise<number> {
+  const res = await fetch(`${API_BASE}/vehicles/${vehicleId}/saved`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ visitorId, saved }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || `Save sync failed (${res.status})`);
+  }
+  const data = (await res.json()) as { saveCount?: number };
+  const saveCount = typeof data.saveCount === "number" ? data.saveCount : 0;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(VEHICLE_SAVE_COUNT_EVENT, { detail: { vehicleId, saveCount } satisfies VehicleSaveCountDetail })
+    );
+  }
+  return saveCount;
 }
 
 /** Prefetch vehicle into cache so the detail page loads instantly on click. */

@@ -11,7 +11,13 @@ import {
 } from "react";
 import { motion } from "framer-motion";
 import { VehicleDto } from "../models/Vehicle";
-import { getVehicles, prefetchVehicle, deleteVehicle } from "../lib/vehicleApi";
+import {
+  getVehicles,
+  prefetchVehicle,
+  deleteVehicle,
+  VEHICLE_SAVE_COUNT_EVENT,
+  type VehicleSaveCountDetail,
+} from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
@@ -347,6 +353,16 @@ function formatPrice(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 }
 
+function formatViewCountLabel(v: VehicleDto): string {
+  const views = v.viewCount ?? 0;
+  return `${views.toLocaleString()} view${views === 1 ? "" : "s"}`;
+}
+
+function formatSaveCountLabel(v: VehicleDto): string {
+  const saves = v.saveCount ?? 0;
+  return `${saves.toLocaleString()} ${saves === 1 ? "person" : "people"} saved`;
+}
+
 function formatMileage(n: number) {
   return new Intl.NumberFormat("en-US").format(n) + " mi";
 }
@@ -519,6 +535,18 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         setIsLoading(false);
       });
   }, [archivedOnly]);
+
+  useEffect(() => {
+    const onSaveCount = (e: Event) => {
+      const d = (e as CustomEvent<VehicleSaveCountDetail>).detail;
+      if (!d?.vehicleId) return;
+      setVehicles((prev) =>
+        prev.map((x) => (x.id === d.vehicleId ? { ...x, saveCount: d.saveCount } : x))
+      );
+    };
+    window.addEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+    return () => window.removeEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1977,37 +2005,55 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                   </div>
                 </Link>
                 <div className="h-px bg-gradient-to-r from-neon-pink to-electric-cyan" aria-hidden />
-                <div className="flex items-center justify-between gap-1 px-3 py-2">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={(e) => handleShare(e, v)}
-                      className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
-                      aria-label="Share this listing"
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleSave(e, v)}
-                      className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
-                      aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
-                    >
-                      {isFavorite(v.id) ? (
-                        <svg className="w-4 h-4 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-                        </svg>
-                      ) : (
+                <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => handleShare(e, v)}
+                        className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
+                        aria-label="Share this listing"
+                      >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                         </svg>
-                      )}
-                    </button>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleSave(e, v)}
+                        className="p-2 rounded-lg text-electric-cyan hover:opacity-80 hover:bg-surface-hover transition-colors"
+                        aria-label={isFavorite(v.id) ? "Remove from saved" : "Save to favorites"}
+                      >
+                        {isFavorite(v.id) ? (
+                          <svg className="w-4 h-4 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    <span
+                      className="text-xs text-muted tabular-nums whitespace-nowrap"
+                      aria-label={
+                        isAdmin
+                          ? `${formatViewCountLabel(v)}, ${formatSaveCountLabel(v)}`
+                          : formatViewCountLabel(v)
+                      }
+                    >
+                      {formatViewCountLabel(v)}
+                      {isAdmin ? (
+                        <>
+                          {" "}
+                          <span className="text-muted">·</span> {formatSaveCountLabel(v)}
+                        </>
+                      ) : null}
+                    </span>
                   </div>
                   {isAdmin && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <Link
                         href={`/vehicle/${v.id}/edit`}
                         onClick={(e) => e.stopPropagation()}

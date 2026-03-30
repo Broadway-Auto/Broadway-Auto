@@ -43,5 +43,9 @@ namespace VehicleInventory.Domain.Models
         public string? SoldTo { get; set; }
         public DateTime? SoldDate { get; set; }
         public string? SoldComments { get; set; }
+
+        public int ViewCount { get; set; }
+
+        public int SaveCount { get; set; }
     }
 }

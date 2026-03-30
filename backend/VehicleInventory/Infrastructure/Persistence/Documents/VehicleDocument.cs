@@ -54,5 +54,11 @@ namespace VehicleInventory.Infrastructure.Persistence.Documents
         public string? SoldTo { get; set; }
         public DateTime? SoldDate { get; set; }
         public string? SoldComments { get; set; }
+
+        /// <summary>Public detail views (admins do not increment).</summary>
+        public int ViewCount { get; set; }
+
+        /// <summary>Distinct visitors who saved this listing (see vehicleSaves collection).</summary>
+        public int SaveCount { get; set; }
     }
 }

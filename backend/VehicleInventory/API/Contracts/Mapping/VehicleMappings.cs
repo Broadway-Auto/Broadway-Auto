@@ -47,7 +47,9 @@ namespace VehicleInventory.API.Contracts.Mapping
             SoldPrice = vehicle.SoldPrice,
             SoldTo = vehicle.SoldTo,
             SoldDate = vehicle.SoldDate,
-            SoldComments = vehicle.SoldComments
+            SoldComments = vehicle.SoldComments,
+            ViewCount = vehicle.ViewCount,
+            SaveCount = vehicle.SaveCount
         };
 
 
@@ -88,7 +90,9 @@ namespace VehicleInventory.API.Contracts.Mapping
                 SoldPrice = doc.SoldPrice,
                 SoldTo = doc.SoldTo,
                 SoldDate = doc.SoldDate,
-                SoldComments = doc.SoldComments
+                SoldComments = doc.SoldComments,
+                ViewCount = doc.ViewCount,
+                SaveCount = doc.SaveCount
             };
     
             foreach (var url in doc.ImageUrls ?? [])
@@ -144,7 +148,9 @@ namespace VehicleInventory.API.Contracts.Mapping
             SoldPrice = vehicle.SoldPrice,
             SoldTo = vehicle.SoldTo,
             SoldDate = vehicle.SoldDate,
-            SoldComments = vehicle.SoldComments
+            SoldComments = vehicle.SoldComments,
+            ViewCount = vehicle.ViewCount,
+            SaveCount = vehicle.SaveCount
         };
 
 

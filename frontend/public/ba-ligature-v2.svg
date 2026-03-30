@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <!-- Neon Glow -->
+    <filter id="glowPink" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="glowCyan" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- CONSTANT STROKE WIDTH -->
+  <!-- B STRUCTURE -->
+  <g stroke="#FF2DA3" stroke-width="10" stroke-linecap="round" fill="none" filter="url(#glowPink)">
+    
+    <!-- Spine -->
+    <path d="M60 30 L60 170"/>
+
+    <!-- Top Bowl -->
+    <path d="M60 30 Q120 30 120 75 Q120 120 60 120"/>
+
+    <!-- Bottom Bowl -->
+    <path d="M60 120 Q120 120 120 170 Q120 170 60 170"/>
+  </g>
+
+  <!-- A STRUCTURE (GEOMETRIC + ALIGNED) -->
+  <g stroke="#2EF2E6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#glowCyan)">
+    
+    <!-- A Legs -->
+    <path d="M95 170 L130 30 L165 170"/>
+
+    <!-- Crossbar (aligned with B mid) -->
+    <path d="M105 105 L155 105"/>
+  </g>
+
+</svg>

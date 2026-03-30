@@ -1,4 +1,4 @@
-﻿using VehicleInventory.Application.Services;
+using VehicleInventory.Application.Services;
 using VehicleInventory.Domain.Models;
 
 namespace VehicleInventory.Infrastructure.Repositories
@@ -7,7 +7,9 @@ namespace VehicleInventory.Infrastructure.Repositories
     {
         Task<IReadOnlyList<Vehicle>> SearchAsync(VehicleSearchCriteria criteria);
 
-        Task<Vehicle?> GetByIdAsync(Guid id);
+        Task<Vehicle?> GetByIdAsync(Guid id, bool recordView = false);
+
+        Task AdjustSaveCountAsync(Guid vehicleId, int delta);
 
         Task CreateAsync(Vehicle vehicle);
 

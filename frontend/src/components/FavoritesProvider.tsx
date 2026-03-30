@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { recordVehicleSave } from "../lib/vehicleApi";
+import { getOrCreateVisitorId } from "../lib/visitorId";
 
 const STORAGE_KEY = "broadway-auto-favorites";
 
@@ -39,7 +41,13 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
   useEffect(() => {
-    setFavoriteIds(loadFavorites());
+    const ids = loadFavorites();
+    setFavoriteIds(ids);
+    const vid = getOrCreateVisitorId();
+    if (!vid) return;
+    for (const id of ids) {
+      void recordVehicleSave(id, vid, true).catch(() => {});
+    }
   }, []);
 
   const addFavorite = useCallback((id: string) => {
@@ -47,22 +55,45 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       if (prev.includes(id)) return prev;
       const next = [...prev, id];
       saveFavorites(next);
+      const vid = getOrCreateVisitorId();
+      if (vid) {
+        void recordVehicleSave(id, vid, true).catch(() => {
+          saveFavorites(prev);
+          setFavoriteIds(prev);
+        });
+      }
       return next;
     });
   }, []);
 
   const removeFavorite = useCallback((id: string) => {
     setFavoriteIds((prev) => {
+      if (!prev.includes(id)) return prev;
       const next = prev.filter((x) => x !== id);
       saveFavorites(next);
+      const vid = getOrCreateVisitorId();
+      if (vid) {
+        void recordVehicleSave(id, vid, false).catch(() => {
+          saveFavorites(prev);
+          setFavoriteIds(prev);
+        });
+      }
       return next;
     });
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     setFavoriteIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      const wasSaved = prev.includes(id);
+      const next = wasSaved ? prev.filter((x) => x !== id) : [...prev, id];
       saveFavorites(next);
+      const vid = getOrCreateVisitorId();
+      if (vid) {
+        void recordVehicleSave(id, vid, !wasSaved).catch(() => {
+          saveFavorites(prev);
+          setFavoriteIds(prev);
+        });
+      }
       return next;
     });
   }, []);

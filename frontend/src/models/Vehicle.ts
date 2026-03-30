@@ -38,6 +38,10 @@ export interface VehicleDto {
   soldTo?: string | null;
   soldDate?: string | null;
   soldComments?: string | null;
+  /** Public detail views (admins are excluded from increments). */
+  viewCount?: number;
+  /** Distinct visitors who saved this listing (server-tracked). */
+  saveCount?: number;
 }
 
 export type Transmission = "Automatic" | "Manual" | "CVT" | "SemiAutomatic" | "DualClutch";

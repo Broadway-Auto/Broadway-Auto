@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <style>
+      .b { fill: #FF2DA3; }   /* Neon Pink */
+      .a { fill: #2EF2E6; }   /* Neon Cyan */
+    </style>
+  </defs>
+
+  <!-- Combined BA Ligature -->
+  <g font-family="Orbitron, Arial, sans-serif" font-weight="700" font-size="140">
+    
+    <!-- B -->
+    <text x="30" y="140" class="b">B</text>
+
+    <!-- A slightly overlapping and connected -->
+    <text x="85" y="140" class="a">A</text>
+
+  </g>
+
+  <!-- Optional connection stroke for ligature feel -->
+  <path d="M85 100 Q95 85 110 85" 
+        stroke="#2EF2E6" 
+        stroke-width="4" 
+        fill="none"
+        opacity="0.8"/>
+</svg>
