@@ -11,7 +11,7 @@ import {
   getJwtExpiresAtMs,
   clearStoredTokenAndNotify,
   JWT_EXPIRY_SKEW_MS,
-  getJwtAdminRole,
+  resolveAdminRole,
   type AdminRoleLevel,
 } from "../lib/authApi";
 
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const data: LoginResponse = await apiLogin(username, password);
-    setStoredToken(data.token);
+    setStoredToken(data.token, { role: data.role });
     setToken(data.token);
   }, []);
 
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearStoredTokenAndNotify();
   }, []);
 
-  const adminRole = useMemo(() => getJwtAdminRole(token), [token]);
+  const adminRole = useMemo(() => resolveAdminRole(token), [token]);
   const isOwner = adminRole === "Owner";
 
   const value: AuthContextValue = {

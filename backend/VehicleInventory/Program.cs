@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -12,6 +13,10 @@ using VehicleInventory.Infrastructure.Settings;
 using ApiVersion = Asp.Versioning.ApiVersion;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Keep short JWT claim names (e.g. admin_role, username) instead of mapped URIs so clients can read the payload.
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
+JwtSecurityTokenHandler.DefaultOutboundClaimTypeMap.Clear();
 
 // Local `dotnet run` uses Development (see launchSettings.json). Next.js dev runs on localhost:3000
 // but the API picks the Mongo database from this process only. Pin the dev DB name here so it

@@ -1,6 +1,7 @@
 import { API_BASE } from "../config/api";
 
 const TOKEN_KEY = "broadway-auto-admin-token";
+const ROLE_KEY = "broadway-auto-admin-role";
 
 /** Clear the session this many ms before JWT exp so we align with server rejection. */
 export const JWT_EXPIRY_SKEW_MS = 60_000;
@@ -49,15 +50,45 @@ export function getJwtUsername(token: string | null): string | null {
   return typeof u === "string" && u.length > 0 ? u : null;
 }
 
+function adminRoleFromValue(v: unknown): AdminRoleLevel | null {
+  if (v === "Owner" || v === "Admin") return v;
+  if (typeof v === "string") {
+    const t = v.trim();
+    if (t === "Owner" || t === "Admin") return t;
+  }
+  return null;
+}
+
+/** Reads `admin_role` from the JWT payload (handles alternate claim keys from some JWT handlers). */
 export function getJwtAdminRole(token: string | null): AdminRoleLevel | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length < 2) return null;
   const payload = base64UrlToJson(parts[1]);
   if (!payload) return null;
-  const r = payload.admin_role;
-  if (r === "Owner") return "Owner";
-  if (r === "Admin") return "Admin";
+  const direct = adminRoleFromValue(payload.admin_role);
+  if (direct) return direct;
+  for (const [k, v] of Object.entries(payload)) {
+    const kl = k.toLowerCase();
+    if (kl === "admin_role" || kl.endsWith("/admin_role")) {
+      const r = adminRoleFromValue(v);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+/** Prefer JWT; fall back to role stored at login (covers legacy tokens missing `admin_role` in the payload). */
+export function resolveAdminRole(token: string | null): AdminRoleLevel | null {
+  const fromJwt = getJwtAdminRole(token);
+  if (fromJwt) return fromJwt;
+  if (typeof window === "undefined") return null;
+  try {
+    const s = localStorage.getItem(ROLE_KEY);
+    if (s === "Owner" || s === "Admin") return s;
+  } catch {
+    // ignore
+  }
   return null;
 }
 
@@ -70,9 +101,15 @@ export function getStoredToken(): string | null {
   }
 }
 
-export function setStoredToken(token: string): void {
+export function setStoredToken(
+  token: string,
+  options?: { role?: AdminRoleLevel | null }
+): void {
   try {
     localStorage.setItem(TOKEN_KEY, token);
+    if (options?.role === "Owner" || options?.role === "Admin") {
+      localStorage.setItem(ROLE_KEY, options.role);
+    }
   } catch {
     // ignore
   }
@@ -81,6 +118,7 @@ export function setStoredToken(token: string): void {
 export function clearStoredToken(): void {
   try {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ROLE_KEY);
   } catch {
     // ignore
   }
