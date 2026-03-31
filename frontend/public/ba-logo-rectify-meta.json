@@ -1,0 +1,27 @@
+{
+  "source": "OG-BA.png",
+  "detection": "auto",
+  "quad_px": [
+    [
+      250.0,
+      1153.0
+    ],
+    [
+      1037.0,
+      927.0
+    ],
+    [
+      1059.0,
+      1603.0
+    ],
+    [
+      226.0,
+      1636.0
+    ]
+  ],
+  "output_size": [
+    826,
+    580
+  ],
+  "output": "ba-logo-rectified.png"
+}

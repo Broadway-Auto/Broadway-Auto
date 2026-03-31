@@ -1796,7 +1796,7 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
 
       {!error && filteredVehicles.length > 0 && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[11px] border border-border/70 bg-card/20 px-4 py-3 shadow-sm backdrop-blur-sm transition-colors duration-200 ease-out hover:border-border hover:bg-card/92">
+          <div className="group mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[11px] border border-border/60 bg-card/25 px-4 py-3 shadow-sm transition-[background-color,border-color,box-shadow] duration-200 ease-out hover:border-border hover:bg-card/92 hover:shadow-md">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-foreground/90">
               <p className="m-0 font-medium">
                 {(() => {
@@ -1833,7 +1833,7 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                 <select
                   value={itemsPerPage}
                   onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                  className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="rounded-lg border border-border/50 bg-surface/30 px-2 py-1.5 text-sm font-medium text-foreground backdrop-blur-sm transition-colors duration-200 hover:border-border hover:bg-surface/95 focus:border-border focus:bg-surface/95 focus:outline-none focus:ring-2 focus:ring-primary/30 group-hover:border-border group-hover:bg-surface/88"
                   aria-label="Vehicles per page"
                 >
                   {PAGE_SIZE_OPTIONS.map((n) => (
