@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <!-- Cyan fades in from the seam so it tapers onto B’s curves instead of sitting on top of pink -->
+    <linearGradient id="cyanSeamFade" gradientUnits="userSpaceOnUse" x1="54" y1="0" x2="90" y2="0">
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+      <stop offset="22%" stop-color="white" stop-opacity="0.2"/>
+      <stop offset="45%" stop-color="white" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="white" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="maskATapersToB" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect x="0" y="0" width="200" height="200" fill="url(#cyanSeamFade)"/>
+    </mask>
+
+    <filter id="glowPink" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="glowCyan" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Bold weight: 14px strokes; A shifted +5 in x (gradient nudged to match seam) -->
+  <g
+    transform="translate(5, 0)"
+    stroke="#2EF2E6"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+    filter="url(#glowCyan)"
+    mask="url(#maskATapersToB)"
+  >
+    <path d="M60 170 L88 170 Q132 170 132 135 Q132 100 60 100 L82 100 Q132 100 132 65 Q132 30 60 30 L82 30 L149 30 L191 170"/>
+    <path d="M106 100 L170 100"/>
+  </g>
+
+  <g stroke="#FF2DA3" stroke-width="14" stroke-linecap="round" fill="none" filter="url(#glowPink)">
+    <path d="M52 30 L52 170"/>
+    <path d="M52 30 L74 30 Q124 30 124 65 Q124 100 52 100"/>
+    <path d="M52 100 L74 100 Q124 100 124 135 Q124 170 80 170 L52 170"/>
+  </g>
+
+</svg>
