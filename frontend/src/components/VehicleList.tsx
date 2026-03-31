@@ -1796,7 +1796,7 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
 
       {!error && filteredVehicles.length > 0 && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/90 px-4 py-3 shadow-sm backdrop-blur-md ring-1 ring-black/[0.06] dark:bg-card/85 dark:ring-white/[0.08]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[11px] border border-border/70 bg-card/20 px-4 py-3 shadow-sm backdrop-blur-sm transition-colors duration-200 ease-out hover:border-border hover:bg-card/92">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-foreground/90">
               <p className="m-0 font-medium">
                 {(() => {
@@ -1828,6 +1828,22 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground/90">
+                <span>Show</span>
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                  className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  aria-label="Vehicles per page"
+                >
+                  {PAGE_SIZE_OPTIONS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <span>per page</span>
+              </label>
             {totalPages > 1 && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
