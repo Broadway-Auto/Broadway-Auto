@@ -67,7 +67,7 @@ export default function CreatePage() {
         showFloatingSubmit
         onDirtyChange={setDirty}
       />
-      <VehicleList showAddLink={false} title="Current vehicles" />
+      <VehicleList showAddLink={false} />
     </div>
   );
 }

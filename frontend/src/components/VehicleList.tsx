@@ -45,8 +45,6 @@ const cardVariants = {
 type VehicleListProps = {
   /** When false, hides the "Add Vehicle" link (e.g. when used on the create page). When true, the link is only shown when an admin is logged in. Default true. */
   showAddLink?: boolean;
-  /** Optional title. Default is "Vehicle Inventory". */
-  title?: string;
   /** When true, fetches with includeArchived and shows only archived (sold) vehicles. */
   archivedOnly?: boolean;
 };
@@ -393,7 +391,7 @@ function getStoredShowImages(): boolean {
   }
 }
 
-export default function VehicleList({ showAddLink = true, title = "Vehicle Inventory", archivedOnly = false }: VehicleListProps) {
+export default function VehicleList({ showAddLink = true, archivedOnly = false }: VehicleListProps) {
   const { isAdmin } = useAuth();
   const { toggleFavorite, isFavorite } = useFavorites();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
@@ -1572,8 +1570,11 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
           role="presentation"
         >
           <div
-            className={`group/toolbar flex flex-col rounded-2xl overflow-hidden transition-[width] duration-300 ease-out border border-border/90 bg-card/95 backdrop-blur-md shadow-xl ${
-              toolbarExpanded ? "w-[11.25rem]" : "w-[3.25rem]"
+            className={`group/toolbar flex flex-col rounded-2xl overflow-visible transition-[width] duration-300 ease-out border border-border/90 bg-card/95 backdrop-blur-md shadow-xl ${
+              /* Wide enough for labels + per-page; overflow-visible so native <select> popups aren’t clipped */
+              toolbarExpanded
+                ? "w-[min(13.5rem,calc(100vw-0.75rem))] min-w-0"
+                : "w-[3.25rem] min-w-[3.25rem]"
             }`}
             style={{ boxShadow: "0 8px 30px -8px rgba(0,0,0,0.22)" }}
             onMouseEnter={() => setToolbarHover(true)}
@@ -1661,6 +1662,61 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                 {showImages ? "Hide images" : "Show images"}
               </span>
             </button>
+            <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
+            <div
+              className={`inline-flex w-full min-w-0 items-center py-3 text-foreground transition-[gap,padding,justify-content] duration-300 ease-out ${
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
+              }`}
+            >
+              <span className="inline-flex shrink-0 w-9 h-9 items-center justify-center rounded-lg bg-surface-hover/80 text-secondary">
+                <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4 6h16M4 10h16M4 14h16M4 18h16"
+                  />
+                </svg>
+              </span>
+              {toolbarExpanded ? (
+                <div
+                  className="group relative inline-flex shrink-0 rounded-lg shadow-sm focus-within:ring-2 focus-within:ring-primary/30"
+                  title="Vehicles per page"
+                >
+                  {/* Visual chrome only; real clicks hit the full-area select layered on top (native open works). */}
+                  <div
+                    className="pointer-events-none inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium group-hover:bg-surface-hover"
+                    aria-hidden
+                  >
+                    <span className="shrink-0 text-muted">per page</span>
+                    <span className="relative inline-flex w-[2.875rem] shrink-0 items-center justify-end pr-5 tabular-nums text-foreground">
+                      {itemsPerPage}
+                      <svg
+                        className="absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        aria-hidden
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </div>
+                  <select
+                    value={itemsPerPage}
+                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                    className="absolute inset-0 z-10 h-full min-h-[2.25rem] w-full cursor-pointer opacity-[0.01]"
+                    aria-label="Vehicles per page"
+                  >
+                    {PAGE_SIZE_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
             {showAddLink && isAdmin && (
               <>
                 <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
@@ -1717,12 +1773,8 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
         </div>
       )}
 
-      {/* Page title and main content: toolbar overlays and does not take space; items use full width */}
+      {/* Main content: toolbar overlays and does not take space; items use full width */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <h2 className="font-semibold text-foreground text-[length:var(--text-page-title)]">{title}</h2>
-        </div>
-
       {error && (
         <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 px-4 py-3 text-sm">
           {error} — make sure the backend is running (e.g. <code className="rounded bg-red-100 dark:bg-red-900/50 px-1">dotnet run</code> in backend/VehicleInventory).
@@ -1744,9 +1796,9 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
 
       {!error && filteredVehicles.length > 0 && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
-              <p className="m-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/90 px-4 py-3 shadow-sm backdrop-blur-md ring-1 ring-black/[0.06] dark:bg-card/85 dark:ring-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-foreground/90">
+              <p className="m-0 font-medium">
                 {(() => {
                   const total = filteredVehicles.length;
                   const start = total > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
@@ -1756,7 +1808,9 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
                     <>
                       Showing {range} vehicle{total !== 1 ? "s" : ""}
                       {hasActiveFilters && vehicles.length !== total ? (
-                        <> <span className="opacity-90">(filtered from {vehicles.length})</span></>
+                        <>{" "}
+                          <span className="font-normal text-foreground/70">(filtered from {vehicles.length})</span>
+                        </>
                       ) : null}
                       {totalPages > 1 ? <> · Page {currentPage} of {totalPages}</> : null}
                     </>
@@ -1774,20 +1828,6 @@ export default function VehicleList({ showAddLink = true, title = "Vehicle Inven
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-muted">
-              <span>Show</span>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium text-foreground hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-primary/30"
-                aria-label="Vehicles per page"
-              >
-                {PAGE_SIZE_OPTIONS.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-              <span>per page</span>
-            </label>
             {totalPages > 1 && (
               <div className="flex flex-wrap items-center gap-2">
                 <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
@@ -12,6 +12,52 @@ const linkClass = "hover:text-foreground transition-colors";
 /** Header nav text size: use text-xs | text-sm | text-base | text-lg */
 const navLeftTextSize = "text-lg";
 const navRightTextSize = "text-sm";
+
+/** True when this nav item should show as the current page (Inventory = home + vehicle detail + create + admin sold). */
+export function isNavHrefActive(pathname: string, href: string): boolean {
+  if (href === "/") {
+    return (
+      pathname === "/" ||
+      pathname.startsWith("/vehicle/") ||
+      pathname === "/create" ||
+      pathname === "/admin/sold"
+    );
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Larger hit area + label scales on hover (ease-in grow / ease-out shrink). */
+function NavLeftLink({
+  href,
+  pathname,
+  mobile,
+  children,
+  onNavigate,
+}: {
+  href: string;
+  pathname: string;
+  mobile?: boolean;
+  children: ReactNode;
+  onNavigate?: () => void;
+}) {
+  const active = isNavHrefActive(pathname, href);
+  const label =
+    "inline-block origin-center will-change-transform transition-[transform] duration-[220ms] ease-out motion-reduce:transition-none motion-reduce:group-hover:scale-100 group-hover:scale-[1.08] group-hover:duration-[220ms] group-hover:ease-in";
+  const shell = mobile
+    ? `group flex w-full min-h-[48px] items-center rounded-lg px-4 py-3 text-left ${navLeftTextSize}`
+    : `group inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-4 py-2.5 -mx-0.5 ${navLeftTextSize}`;
+  const tone = active ? "font-bold text-primary" : `text-muted ${linkClass}`;
+  return (
+    <Link
+      href={href}
+      className={`${shell} ${tone}`}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+    >
+      <span className={label}>{children}</span>
+    </Link>
+  );
+}
 
 /** Map pin: opens Google Maps in a new tab. */
 export function LocationMapLink({ className = "" }: { className?: string }) {
@@ -35,22 +81,23 @@ export function LocationMapLink({ className = "" }: { className?: string }) {
   );
 }
 
-/** Left nav: Home, Saved, Reviews, About Us. Admin actions live under the Admin menu on the right. */
+/** Left nav: Inventory, Saved, Reviews, About Us. Active route uses primary color + bold. */
 export function NavLinksLeft() {
+  const pathname = usePathname() ?? "/";
   return (
-    <div className={`flex items-center gap-6 ${navLeftTextSize} text-muted`}>
-      <Link href="/" className={linkClass}>
-        Home
-      </Link>
-      <Link href="/saved" className={linkClass}>
+    <div className="flex items-center gap-2 sm:gap-3">
+      <NavLeftLink href="/" pathname={pathname}>
+        Inventory
+      </NavLeftLink>
+      <NavLeftLink href="/saved" pathname={pathname}>
         Saved
-      </Link>
-      <Link href="/reviews" className={linkClass}>
+      </NavLeftLink>
+      <NavLeftLink href="/reviews" pathname={pathname}>
         Reviews
-      </Link>
-      <Link href="/about" className={linkClass}>
+      </NavLeftLink>
+      <NavLeftLink href="/about" pathname={pathname}>
         About Us
-      </Link>
+      </NavLeftLink>
     </div>
   );
 }
@@ -69,7 +116,7 @@ export function NavLinksRight() {
 /** Responsive nav: logo + desktop left/right links; mobile = hamburger + dropdown. */
 export function ResponsiveNav() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const { isLoading } = useAuth();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -134,19 +181,19 @@ export function ResponsiveNav() {
             role="dialog"
             aria-label="Navigation menu"
           >
-            <nav className="flex flex-col gap-1">
-              <Link href="/" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
-                Home
-              </Link>
-              <Link href="/saved" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+            <nav className="flex flex-col gap-0.5">
+              <NavLeftLink href="/" pathname={pathname} mobile onNavigate={closeMenu}>
+                Inventory
+              </NavLeftLink>
+              <NavLeftLink href="/saved" pathname={pathname} mobile onNavigate={closeMenu}>
                 Saved
-              </Link>
-              <Link href="/reviews" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+              </NavLeftLink>
+              <NavLeftLink href="/reviews" pathname={pathname} mobile onNavigate={closeMenu}>
                 Reviews
-              </Link>
-              <Link href="/about" className={`${navLeftTextSize} text-muted py-3 px-3 rounded-lg ${linkClass}`} onClick={closeMenu}>
+              </NavLeftLink>
+              <NavLeftLink href="/about" pathname={pathname} mobile onNavigate={closeMenu}>
                 About Us
-              </Link>
+              </NavLeftLink>
               <div className="h-px bg-border my-2" />
               {!isLoading && (
                 <div className="flex flex-col gap-0.5 py-1">

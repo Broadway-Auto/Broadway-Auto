@@ -26,7 +26,7 @@ export default function AdminSoldPage() {
   return (
     <main className="min-h-screen">
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10">
-        <VehicleList title="Sold Vehicles" archivedOnly showAddLink={false} />
+        <VehicleList archivedOnly showAddLink={false} />
       </section>
     </main>
   );
