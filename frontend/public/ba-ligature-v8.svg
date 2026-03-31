@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+
+  <defs>
+
+    <!-- Cyan fades in from the seam so it tapers onto B’s curves instead of sitting on top of pink -->
+
+    <linearGradient id="cyanSeamFade" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="76" y2="0">
+
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+
+      <stop offset="22%" stop-color="white" stop-opacity="0.2"/>
+
+      <stop offset="45%" stop-color="white" stop-opacity="0.92"/>
+
+      <stop offset="100%" stop-color="white" stop-opacity="1"/>
+
+    </linearGradient>
+
+    <mask id="maskATapersToB" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+
+      <rect x="0" y="0" width="200" height="200" fill="url(#cyanSeamFade)"/>
+
+    </mask>
+
+
+
+    <filter id="glowPink" x="-50%" y="-50%" width="200%" height="200%">
+
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+
+      <feMerge>
+
+        <feMergeNode in="blur"/>
+
+        <feMergeNode in="SourceGraphic"/>
+
+      </feMerge>
+
+    </filter>
+
+
+
+    <filter id="glowCyan" x="-50%" y="-50%" width="200%" height="200%">
+
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+
+      <feMerge>
+
+        <feMergeNode in="blur"/>
+
+        <feMergeNode in="SourceGraphic"/>
+
+      </feMerge>
+
+    </filter>
+
+  </defs>
+
+
+
+  <!--
+
+    A: translate(-12); seam gradient x1/x2 = 52+tx / 88+tx so cyan fades at the B overlap.
+
+    Left: two strokes (original + translate(14)). Rest: +14 connectors (waist / roof / leg).
+
+  -->
+
+  <g
+
+    transform="translate(-12, 0)"
+
+    stroke="#2EF2E6"
+
+    stroke-width="14"
+
+    stroke-linecap="round"
+
+    stroke-linejoin="round"
+
+    fill="none"
+
+    filter="url(#glowCyan)"
+
+    mask="url(#maskATapersToB)"
+
+  >
+
+    <!-- Rest of A (+14) and crossbar; drawn first so duplicate/original left sit on top at the seam -->
+
+    <path d="M82 100 L113 100 Q154 100 154 65 L154 30 L82 30 L113 30 L174 30 L210 170"/>
+
+    <path d="M138 100 L192 100"/>
+
+
+
+    <!-- Second left stroke: same geometry as left outline, shifted right by stroke-width (14) -->
+
+    <g transform="translate(14, 0)">
+
+      <path d="M68 170 L92 170 Q140 170 140 135 Q140 100 68 100 M68 100 Q140 100 140 65 Q140 30 68 30"/>
+
+    </g>
+
+
+
+    <!-- Original left outline -->
+
+    <path d="M68 170 L92 170 Q140 170 140 135 Q140 100 68 100 M68 100 Q140 100 140 65 Q140 30 68 30"/>
+
+  </g>
+
+
+
+  <g stroke="#FF2DA3" stroke-width="14" stroke-linecap="round" fill="none" filter="url(#glowPink)">
+
+    <path d="M52 30 L52 170"/>
+
+    <path d="M52 30 L68 30 Q112 30 112 65 Q112 100 52 100"/>
+
+    <path d="M52 100 L68 100 Q112 100 112 135 Q112 170 74 170 L52 170"/>
+
+  </g>
+
+
+
+</svg>
+
+
