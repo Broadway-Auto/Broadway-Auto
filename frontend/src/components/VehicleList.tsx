@@ -489,7 +489,10 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
     e.preventDefault();
     e.stopPropagation();
     const wasFavorite = isFavorite(v.id);
-    toggleFavorite(v.id);
+    if (!toggleFavorite(v.id)) {
+      showToast("Could not save — enable storage for this site.");
+      return;
+    }
     showToast(wasFavorite ? "Removed from saved" : "Saved");
   }
 

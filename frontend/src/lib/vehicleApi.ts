@@ -70,6 +70,17 @@ export function invalidateVehicleCache(id: string): void {
   vehicleCache.delete(vehicleCacheKey(id, true));
 }
 
+/**
+ * Vehicle ids we already sent recordView=true for in this browser document (SPA navigations keep it;
+ * full reload or a new tab clears it). Prevents one visitor from inflating counts by reopening the same listing.
+ */
+const viewCountRecordedThisDocument = new Set<string>();
+
+/** True if we have not yet successfully incremented the server view count for this id in this page session. */
+export function shouldRequestServerViewIncrement(id: string): boolean {
+  return !viewCountRecordedThisDocument.has(id);
+}
+
 /** Avoid double-counting when the detail effect runs twice in quick succession (e.g. React Strict Mode). */
 const lastVehicleViewRecordedAt = new Map<string, number>();
 const VEHICLE_VIEW_RECORD_DEBOUNCE_MS = 500;
@@ -114,6 +125,7 @@ export async function getVehicle(id: string, options?: GetVehicleOptions): Promi
       vehicleCache.set(key, { data, at: Date.now() });
       if (recordView) {
         vehicleCache.delete(vehicleCacheKey(id, false));
+        viewCountRecordedThisDocument.add(id);
       }
       pruneVehicleCache();
       if (recordView && typeof window !== "undefined") {

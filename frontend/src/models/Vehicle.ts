@@ -38,7 +38,7 @@ export interface VehicleDto {
   soldTo?: string | null;
   soldDate?: string | null;
   soldComments?: string | null;
-  /** Public detail views (admins are excluded from increments). */
+  /** Public detail views (one increment per vehicle per browser page load / SPA session on the client). */
   viewCount?: number;
   /** Distinct visitors who saved this listing (server-tracked). */
   saveCount?: number;

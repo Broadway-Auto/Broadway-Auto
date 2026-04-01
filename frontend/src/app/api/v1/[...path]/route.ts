@@ -2,6 +2,7 @@
  * Proxy /api/v1/* to the backend and forward all request headers (including
  * Authorization) so auth-required calls (create/update/delete vehicle, upload)
  * work. Config rewrites do not reliably forward the Authorization header.
+ * Forwards the incoming URL query string (e.g. ?recordView=true, ?includeArchived=true).
  */
 import { getBackendOrigin } from "../../../../lib/server/backendOrigin";
 
@@ -67,7 +68,13 @@ async function proxy(request: Request, path: string[]): Promise<Response> {
   }
 
   const pathStr = path.join("/");
-  const url = `${backendBase}/api/v1/${pathStr}`;
+  let url = `${backendBase}/api/v1/${pathStr}`;
+  try {
+    const incoming = new URL(request.url);
+    if (incoming.search) url += incoming.search;
+  } catch {
+    /* invalid request.url — proceed without query */
+  }
   const method = request.method;
   const headers = forwardRequestHeaders(request);
 

@@ -29,9 +29,10 @@ function saveFavorites(ids: string[]): void {
 
 type FavoritesContextValue = {
   favoriteIds: string[];
-  addFavorite: (id: string) => void;
-  removeFavorite: (id: string) => void;
-  toggleFavorite: (id: string) => void;
+  /** Returns false if visitor id / storage is unavailable (server sync skipped). */
+  addFavorite: (id: string) => boolean;
+  removeFavorite: (id: string) => boolean;
+  toggleFavorite: (id: string) => boolean;
   isFavorite: (id: string) => boolean;
 };
 
@@ -51,51 +52,51 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addFavorite = useCallback((id: string) => {
+    const vid = getOrCreateVisitorId();
+    if (!vid) return false;
     setFavoriteIds((prev) => {
       if (prev.includes(id)) return prev;
       const next = [...prev, id];
       saveFavorites(next);
-      const vid = getOrCreateVisitorId();
-      if (vid) {
-        void recordVehicleSave(id, vid, true).catch(() => {
-          saveFavorites(prev);
-          setFavoriteIds(prev);
-        });
-      }
+      void recordVehicleSave(id, vid, true).catch(() => {
+        saveFavorites(prev);
+        setFavoriteIds(prev);
+      });
       return next;
     });
+    return true;
   }, []);
 
   const removeFavorite = useCallback((id: string) => {
+    const vid = getOrCreateVisitorId();
+    if (!vid) return false;
     setFavoriteIds((prev) => {
       if (!prev.includes(id)) return prev;
       const next = prev.filter((x) => x !== id);
       saveFavorites(next);
-      const vid = getOrCreateVisitorId();
-      if (vid) {
-        void recordVehicleSave(id, vid, false).catch(() => {
-          saveFavorites(prev);
-          setFavoriteIds(prev);
-        });
-      }
+      void recordVehicleSave(id, vid, false).catch(() => {
+        saveFavorites(prev);
+        setFavoriteIds(prev);
+      });
       return next;
     });
+    return true;
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
+    const vid = getOrCreateVisitorId();
+    if (!vid) return false;
     setFavoriteIds((prev) => {
       const wasSaved = prev.includes(id);
       const next = wasSaved ? prev.filter((x) => x !== id) : [...prev, id];
       saveFavorites(next);
-      const vid = getOrCreateVisitorId();
-      if (vid) {
-        void recordVehicleSave(id, vid, !wasSaved).catch(() => {
-          saveFavorites(prev);
-          setFavoriteIds(prev);
-        });
-      }
+      void recordVehicleSave(id, vid, !wasSaved).catch(() => {
+        saveFavorites(prev);
+        setFavoriteIds(prev);
+      });
       return next;
     });
+    return true;
   }, []);
 
   const isFavorite = useCallback(

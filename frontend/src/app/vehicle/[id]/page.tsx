@@ -11,6 +11,7 @@ import {
   updateVehicle,
   VEHICLE_SAVE_COUNT_EVENT,
   VEHICLE_VIEW_COUNT_EVENT,
+  shouldRequestServerViewIncrement,
   shouldSendVehicleViewIncrement,
   type VehicleSaveCountDetail,
   type VehicleViewCountDetail,
@@ -575,7 +576,8 @@ export default function VehicleDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    const recordView = shouldSendVehicleViewIncrement(id);
+    const recordView =
+      shouldRequestServerViewIncrement(id) && shouldSendVehicleViewIncrement(id);
     getVehicle(id, { recordView })
       .then(setVehicle)
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicle"));
@@ -669,7 +671,11 @@ export default function VehicleDetailPage() {
   function handleToggleSave() {
     if (!vehicle) return;
     const wasFavorite = isFavorite(vehicle.id);
-    toggleFavorite(vehicle.id);
+    if (!toggleFavorite(vehicle.id)) {
+      setToastMessage("Could not save — enable storage for this site.");
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
     setToastMessage(wasFavorite ? "Removed from saved" : "Saved");
     setTimeout(() => setToastMessage(null), 2000);
   }

@@ -252,7 +252,11 @@ export default function SavedPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeFavorite(v.id)}
+                      onClick={() => {
+                        if (!removeFavorite(v.id)) {
+                          showToast("Could not update — enable storage for this site.");
+                        }
+                      }}
                       className="text-sm text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0"
                       aria-label="Remove from saved"
                     >
