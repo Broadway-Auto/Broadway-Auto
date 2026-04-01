@@ -110,12 +110,8 @@ namespace VehicleInventory.API.Controllers
         [HttpPost("{id:guid}/saved")]
         public async Task<IActionResult> RecordSaved(Guid id, [FromBody] RecordVehicleSaveRequest? body, CancellationToken cancellationToken)
         {
-            if (User.IsInRole("Admin"))
-            {
-                var v = await _vehicleService.GetByIdAsync(id);
-                return v is null ? NotFound() : Ok(new { saveCount = v.SaveCount });
-            }
-
+            // Process visitorId like anonymous traffic even when the client has an admin JWT
+            // (favorites + saveCount should work while browsing logged in).
             var visitorId = body?.VisitorId?.Trim() ?? "";
             var result = await _vehicleService.RecordVisitorSaveAsync(id, visitorId, body?.Saved ?? false, cancellationToken);
             if (!result.Ok)

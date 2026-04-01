@@ -103,9 +103,11 @@ export async function getVehicle(id: string, options?: GetVehicleOptions): Promi
   promise = (async () => {
     try {
       const qs = recordView ? "?recordView=true" : "";
+      // Omit admin JWT for view counting so the API does not treat the session as Admin
+      // (GetVehicleById skips increments when User.IsInRole("Admin")).
       const response = await fetch(`${API_BASE}/vehicles/${id}${qs}`, {
         cache: "no-store",
-        headers: { ...authHeaders() },
+        headers: recordView ? {} : { ...authHeaders() },
       });
       if (!response.ok) throw new Error("Failed to fetch vehicle");
       const data = (await response.json()) as VehicleDto;
@@ -135,9 +137,10 @@ export async function getVehicle(id: string, options?: GetVehicleOptions): Promi
 
 /** Register or remove this browser's save for analytics (distinct visitors per vehicle). */
 export async function recordVehicleSave(vehicleId: string, visitorId: string, saved: boolean): Promise<number> {
+  // Anonymous visitor saves only; omit JWT so RecordSaved is not short-circuited for admins.
   const res = await fetch(`${API_BASE}/vehicles/${vehicleId}/saved`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ visitorId, saved }),
   });
   if (!res.ok) {
