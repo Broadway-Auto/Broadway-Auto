@@ -12,6 +12,9 @@ export const GOOGLE_SEARCH_URL =
 export const GOOGLE_MAPS_URL =
   "https://www.google.com/maps/place/Broadway+Auto/@40.3214733,-111.7051057,17z/data=!4m6!3m5!1s0x874d857b22a1cd53:0xdd2f6d87b5bb6424!8m2!3d40.3214733!4d-111.7051057!16s%2Fg%2F11yxk82x4k?entry=ttu";
 
+/** Official Facebook page (share link). */
+export const FACEBOOK_PAGE_URL = "https://www.facebook.com/share/19cuAibC3d/";
+
 /** Display name for captions (matches Google Maps listing). */
 export const GOOGLE_MAPS_PLACE_NAME = "Broadway Auto";
 

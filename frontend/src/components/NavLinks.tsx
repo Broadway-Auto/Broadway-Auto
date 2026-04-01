@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { AdminMenuItems, DesktopAdminNavDropdown } from "./AdminNavMenu";
 import { ThemeToggle } from "./ThemeToggle";
-import { GOOGLE_MAPS_URL } from "../config/site";
+import { FACEBOOK_PAGE_URL, GOOGLE_MAPS_URL } from "../config/site";
 
 const linkClass = "hover:text-foreground transition-colors";
 /** Header nav text size: use text-xs | text-sm | text-base | text-lg */
@@ -81,6 +81,23 @@ export function LocationMapLink({ className = "" }: { className?: string }) {
   );
 }
 
+/** Facebook: opens the shop page in a new tab. */
+export function FacebookPageLink({ className = "" }: { className?: string }) {
+  return (
+    <a
+      href={FACEBOOK_PAGE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors ${className}`}
+      aria-label="Broadway Auto on Facebook"
+    >
+      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+      </svg>
+    </a>
+  );
+}
+
 /** Left nav: Inventory, Saved, Reviews, About Us. Active route uses primary color + bold. */
 export function NavLinksLeft() {
   const pathname = usePathname() ?? "/";
@@ -107,7 +124,10 @@ export function NavLinksRight() {
   return (
     <div className={`flex items-center gap-6 ${navRightTextSize} text-muted`}>
       <DesktopAdminNavDropdown linkClass={linkClass} />
-      <LocationMapLink className="p-2 -m-0.5" />
+      <div className="flex items-center gap-0.5">
+        <LocationMapLink className="p-2 -m-0.5" />
+        <FacebookPageLink className="p-2 -m-0.5" />
+      </div>
       <ThemeToggle />
     </div>
   );
@@ -185,8 +205,9 @@ export function ResponsiveNav() {
       </div>
 
       {/* Mobile: hamburger + dropdown (wrapper for click-outside) */}
-      <div ref={menuRef} className="md:hidden flex items-center gap-1">
+      <div ref={menuRef} className="md:hidden flex items-center gap-0.5">
         <LocationMapLink className="p-2" />
+        <FacebookPageLink className="p-2" />
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
