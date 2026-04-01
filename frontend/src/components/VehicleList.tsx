@@ -1570,7 +1570,9 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
           role="presentation"
         >
           <div
-            className={`group/toolbar flex flex-col rounded-2xl overflow-visible transition-[width] duration-300 ease-out border border-border/90 bg-card/95 backdrop-blur-md shadow-xl ${
+            className={`group/toolbar flex flex-col rounded-2xl overflow-visible transition-[width] duration-300 border border-border/90 bg-card/95 backdrop-blur-md shadow-xl motion-reduce:transition-none ${
+              toolbarExpanded ? "ease-in" : "ease-out"
+            } ${
               /* Wide enough for labels + per-page; overflow-visible so native <select> popups aren’t clipped */
               toolbarExpanded
                 ? "w-[min(13.5rem,calc(100vw-0.75rem))] min-w-0"
@@ -1586,8 +1588,8 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
               type="button"
               onClick={() => setFiltersOpen((o) => !o)}
               title={hasActiveFilters ? `Filters — ${activeFilterCount} active` : "Open filters"}
-              className={`relative inline-flex items-center rounded-t-2xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center gap-0 px-0"
+              className={`relative inline-flex items-center rounded-t-2xl py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 motion-reduce:transition-none ${
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5 ease-in" : "justify-center gap-0 px-0 ease-out"
               } text-foreground hover:bg-surface-hover`}
               aria-expanded={filtersOpen}
               aria-label={
@@ -1611,8 +1613,10 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                 ) : null}
               </span>
               <span
-                className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
-                  toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
+                className={`overflow-hidden transition-[opacity,max-width] duration-300 motion-reduce:transition-none ${
+                  toolbarExpanded
+                    ? "max-w-[7rem] opacity-100 ease-in"
+                    : "max-w-0 opacity-0 ease-out"
                 }`}
               >
                 <span className="block text-left leading-tight">
@@ -1628,8 +1632,8 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
               type="button"
               onClick={handleToggleImages}
               title={showImages ? "Hide listing images" : "Show listing images"}
-              className={`inline-flex items-center py-3 text-sm font-medium text-foreground hover:bg-surface-hover whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
+              className={`inline-flex items-center py-3 text-sm font-medium text-foreground hover:bg-surface-hover whitespace-nowrap transition-[color,background-color,gap,padding,justify-content] duration-300 motion-reduce:transition-none ${
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5 ease-in" : "justify-center px-0 ease-out"
               }`}
               aria-pressed={showImages}
               aria-label={showImages ? "Hide images (list only)" : "Show images"}
@@ -1655,8 +1659,10 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                 )}
               </span>
               <span
-                className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
-                  toolbarExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
+                className={`overflow-hidden transition-[opacity,max-width] duration-300 motion-reduce:transition-none ${
+                  toolbarExpanded
+                    ? "max-w-[7rem] opacity-100 ease-in"
+                    : "max-w-0 opacity-0 ease-out"
                 }`}
               >
                 {showImages ? "Hide images" : "Show images"}
@@ -1664,8 +1670,8 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
             </button>
             <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-2" aria-hidden />
             <div
-              className={`inline-flex w-full min-w-0 items-center py-3 text-foreground transition-[gap,padding,justify-content] duration-300 ease-out ${
-                toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
+              className={`inline-flex w-full min-w-0 items-center py-3 text-foreground transition-[gap,padding,justify-content] duration-300 motion-reduce:transition-none ${
+                toolbarExpanded ? "justify-start gap-2.5 px-3.5 ease-in" : "justify-center px-0 ease-out"
               }`}
             >
               <span className="inline-flex shrink-0 w-9 h-9 items-center justify-center rounded-lg bg-surface-hover/80 text-secondary">
@@ -1677,11 +1683,15 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                   />
                 </svg>
               </span>
-              {toolbarExpanded ? (
-                <div
-                  className="group relative inline-flex shrink-0 rounded-lg shadow-sm focus-within:ring-2 focus-within:ring-primary/30"
-                  title="Vehicles per page"
-                >
+              <div
+                className={`min-w-0 overflow-hidden transition-[opacity,max-width] duration-300 motion-reduce:transition-none ${
+                  toolbarExpanded
+                    ? "max-w-[min(12rem,calc(100vw-5rem))] opacity-100 ease-in delay-75 motion-reduce:delay-0 pointer-events-auto"
+                    : "max-w-0 opacity-0 ease-out delay-0 pointer-events-none"
+                }`}
+                title="Vehicles per page"
+              >
+                <div className="group relative inline-flex shrink-0 rounded-lg shadow-sm focus-within:ring-2 focus-within:ring-primary/30">
                   {/* Visual chrome only; real clicks hit the full-area select layered on top (native open works). */}
                   <div
                     className="pointer-events-none inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm font-medium group-hover:bg-surface-hover"
@@ -1707,6 +1717,7 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                     onChange={(e) => setItemsPerPage(Number(e.target.value))}
                     className="absolute inset-0 z-10 h-full min-h-[2.25rem] w-full cursor-pointer opacity-[0.01]"
                     aria-label="Vehicles per page"
+                    tabIndex={toolbarExpanded ? undefined : -1}
                   >
                     {PAGE_SIZE_OPTIONS.map((n) => (
                       <option key={n} value={n}>
@@ -1715,7 +1726,7 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                     ))}
                   </select>
                 </div>
-              ) : null}
+              </div>
             </div>
             {showAddLink && isAdmin && (
               <>
@@ -1723,8 +1734,8 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                 <Link
                   href="/create"
                   title="Add a vehicle"
-                  className={`inline-flex items-center py-3 text-sm font-semibold whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 ease-out ${
-                    toolbarExpanded ? "justify-start gap-2.5 px-3.5" : "justify-center px-0"
+                  className={`inline-flex items-center py-3 text-sm font-semibold whitespace-nowrap bg-toolbar-accent text-toolbar-accent-foreground hover:bg-toolbar-accent-hover transition-[background-color,gap,padding,justify-content] duration-300 motion-reduce:transition-none ${
+                    toolbarExpanded ? "justify-start gap-2.5 px-3.5 ease-in" : "justify-center px-0 ease-out"
                   }`}
                   aria-label="Add Vehicle"
                 >
@@ -1734,8 +1745,10 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                     </svg>
                   </span>
                   <span
-                    className={`overflow-hidden transition-[opacity,max-width] duration-300 ease-out ${
-                      toolbarExpanded ? "max-w-[8rem] opacity-100" : "max-w-0 opacity-0"
+                    className={`overflow-hidden transition-[opacity,max-width] duration-300 motion-reduce:transition-none ${
+                      toolbarExpanded
+                        ? "max-w-[8rem] opacity-100 ease-in"
+                        : "max-w-0 opacity-0 ease-out"
                     }`}
                   >
                     Add vehicle
@@ -1751,8 +1764,8 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                 if (toolbarPinned) setToolbarHover(false);
               }}
               title={toolbarExpanded ? "Collapse toolbar" : "Expand toolbar"}
-              className={`inline-flex items-center justify-center py-2.5 rounded-b-2xl px-2 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 ease-out text-xs ${
-                toolbarExpanded ? "justify-end gap-1 pr-3" : ""
+              className={`inline-flex items-center justify-center py-2.5 rounded-b-2xl px-2 text-muted hover:text-foreground hover:bg-surface-hover transition-[color,background-color,justify-content] duration-300 motion-reduce:transition-none text-xs ${
+                toolbarExpanded ? "justify-end gap-1 pr-3 ease-in" : "ease-out"
               }`}
               aria-label={toolbarExpanded ? "Collapse toolbar (unpin)" : "Expand toolbar (pin)"}
             >
