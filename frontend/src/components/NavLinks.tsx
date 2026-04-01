@@ -141,8 +141,39 @@ export function ResponsiveNav() {
       {/* Logo + left links (desktop) */}
       <div className="flex items-center gap-6 flex-1 min-w-0">
         <Link href="/" className="flex items-center gap-2 font-semibold text-lg text-foreground tracking-tight shrink-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/ba-logo-nb-ink.svg" alt="" width={57} height={32} className="h-16 w-auto object-contain" />
+          {/* Theme-specific SVGs (neon filters); next/image is a poor fit for local filter SVGs */}
+          {/* eslint-disable @next/next/no-img-element */}
+          <span className="contents">
+            <img
+              src="/ba-ligature-light.svg"
+              alt="Broadway Auto"
+              width={240}
+              height={240}
+              className="block h-10 w-auto object-contain sm:hidden dark:hidden"
+            />
+            <img
+              src="/ba-ligature-dark.svg"
+              alt="Broadway Auto"
+              width={240}
+              height={240}
+              className="hidden h-10 w-auto object-contain dark:max-sm:block sm:hidden"
+            />
+            <img
+              src="/ba-logo-nb-ink-light.svg"
+              alt="Broadway Auto"
+              width={304}
+              height={169}
+              className="hidden h-16 w-auto object-contain sm:block dark:hidden"
+            />
+            <img
+              src="/ba-logo-nb-ink-dark.svg"
+              alt="Broadway Auto"
+              width={304}
+              height={169}
+              className="hidden h-16 w-auto object-contain dark:sm:block"
+            />
+          </span>
+          {/* eslint-enable @next/next/no-img-element */}
         </Link>
         <div className="hidden md:flex items-center gap-6">
           <NavLinksLeft />

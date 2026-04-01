@@ -74,8 +74,7 @@ export default function RootLayout({
             <main className="flex-1 relative">
               {/* Logo background – fills area below header, full color */}
               <div
-                className="pointer-events-none fixed top-16 left-0 right-0 bottom-0 z-0 bg-no-repeat bg-[length:100%_100%]"
-                style={{ backgroundImage: "url(/ba-logo-nb-ink.svg)" }}
+                className="pointer-events-none fixed top-16 left-0 right-0 bottom-0 z-0 bg-no-repeat bg-[length:100%_100%] bg-[url('/ba-logo-nb-ink-light.svg')] dark:bg-[url('/ba-logo-nb-ink-dark.svg')]"
                 aria-hidden
               />
               <div className="relative z-10 min-h-full">
