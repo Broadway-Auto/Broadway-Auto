@@ -16,7 +16,9 @@ import {
   prefetchVehicle,
   deleteVehicle,
   VEHICLE_SAVE_COUNT_EVENT,
+  VEHICLE_VIEW_COUNT_EVENT,
   type VehicleSaveCountDetail,
+  type VehicleViewCountDetail,
 } from "../lib/vehicleApi";
 import { toSameOriginImageUrl } from "../lib/imageUrl";
 import Link from "next/link";
@@ -542,8 +544,19 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
         prev.map((x) => (x.id === d.vehicleId ? { ...x, saveCount: d.saveCount } : x))
       );
     };
+    const onViewCount = (e: Event) => {
+      const d = (e as CustomEvent<VehicleViewCountDetail>).detail;
+      if (!d?.vehicleId) return;
+      setVehicles((prev) =>
+        prev.map((x) => (x.id === d.vehicleId ? { ...x, viewCount: d.viewCount } : x))
+      );
+    };
     window.addEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
-    return () => window.removeEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+    window.addEventListener(VEHICLE_VIEW_COUNT_EVENT, onViewCount);
+    return () => {
+      window.removeEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+      window.removeEventListener(VEHICLE_VIEW_COUNT_EVENT, onViewCount);
+    };
   }, []);
 
   useEffect(() => {

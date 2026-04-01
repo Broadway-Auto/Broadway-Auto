@@ -8,6 +8,11 @@ export const VEHICLE_SAVE_COUNT_EVENT = "broadway-auto-vehicle-save-count";
 
 export type VehicleSaveCountDetail = { vehicleId: string; saveCount: number };
 
+/** Dispatched after GET /vehicles/{id}?recordView=true so lists can patch viewCount. */
+export const VEHICLE_VIEW_COUNT_EVENT = "broadway-auto-vehicle-view-count";
+
+export type VehicleViewCountDetail = { vehicleId: string; viewCount: number };
+
 async function ensureOk(res: Response, fallbackMessage: string): Promise<void> {
   if (res.ok) return;
   let detail = fallbackMessage;
@@ -65,6 +70,25 @@ export function invalidateVehicleCache(id: string): void {
   vehicleCache.delete(vehicleCacheKey(id, true));
 }
 
+/** Avoid double-counting when the detail effect runs twice in quick succession (e.g. React Strict Mode). */
+const lastVehicleViewRecordedAt = new Map<string, number>();
+const VEHICLE_VIEW_RECORD_DEBOUNCE_MS = 500;
+
+/**
+ * Call from the vehicle detail page before getVehicle. Returns whether to pass recordView: true.
+ * If false, stale cache entries for this id are cleared so a plain GET still returns a fresh viewCount.
+ */
+export function shouldSendVehicleViewIncrement(id: string): boolean {
+  const now = Date.now();
+  const prev = lastVehicleViewRecordedAt.get(id) ?? 0;
+  if (prev > 0 && now - prev < VEHICLE_VIEW_RECORD_DEBOUNCE_MS) {
+    invalidateVehicleCache(id);
+    return false;
+  }
+  lastVehicleViewRecordedAt.set(id, now);
+  return true;
+}
+
 export type GetVehicleOptions = { recordView?: boolean };
 
 export async function getVehicle(id: string, options?: GetVehicleOptions): Promise<VehicleDto> {
@@ -86,7 +110,20 @@ export async function getVehicle(id: string, options?: GetVehicleOptions): Promi
       if (!response.ok) throw new Error("Failed to fetch vehicle");
       const data = (await response.json()) as VehicleDto;
       vehicleCache.set(key, { data, at: Date.now() });
+      if (recordView) {
+        vehicleCache.delete(vehicleCacheKey(id, false));
+      }
       pruneVehicleCache();
+      if (recordView && typeof window !== "undefined") {
+        const vc = data.viewCount;
+        if (typeof vc === "number") {
+          window.dispatchEvent(
+            new CustomEvent(VEHICLE_VIEW_COUNT_EVENT, {
+              detail: { vehicleId: id, viewCount: vc } satisfies VehicleViewCountDetail,
+            })
+          );
+        }
+      }
       return data;
     } finally {
       inFlight.delete(key);

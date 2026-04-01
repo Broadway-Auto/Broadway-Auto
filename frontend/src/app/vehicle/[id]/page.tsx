@@ -10,7 +10,10 @@ import {
   deleteVehicle,
   updateVehicle,
   VEHICLE_SAVE_COUNT_EVENT,
+  VEHICLE_VIEW_COUNT_EVENT,
+  shouldSendVehicleViewIncrement,
   type VehicleSaveCountDetail,
+  type VehicleViewCountDetail,
 } from "../../../lib/vehicleApi";
 import { submitContactInquiry } from "../../../lib/contactApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
@@ -572,7 +575,8 @@ export default function VehicleDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    getVehicle(id, { recordView: true })
+    const recordView = shouldSendVehicleViewIncrement(id);
+    getVehicle(id, { recordView })
       .then(setVehicle)
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load vehicle"));
   }, [id]);
@@ -583,8 +587,17 @@ export default function VehicleDetailPage() {
       if (!d?.vehicleId || d.vehicleId !== id) return;
       setVehicle((v) => (v ? { ...v, saveCount: d.saveCount } : v));
     };
+    const onViewCount = (e: Event) => {
+      const d = (e as CustomEvent<VehicleViewCountDetail>).detail;
+      if (!d?.vehicleId || d.vehicleId !== id) return;
+      setVehicle((v) => (v ? { ...v, viewCount: d.viewCount } : v));
+    };
     window.addEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
-    return () => window.removeEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+    window.addEventListener(VEHICLE_VIEW_COUNT_EVENT, onViewCount);
+    return () => {
+      window.removeEventListener(VEHICLE_SAVE_COUNT_EVENT, onSaveCount);
+      window.removeEventListener(VEHICLE_VIEW_COUNT_EVENT, onViewCount);
+    };
   }, [id]);
 
   if (error) {
