@@ -42,7 +42,8 @@ function NavLeftLink({
 }) {
   const active = isNavHrefActive(pathname, href);
   const label =
-    "inline-block origin-center will-change-transform transition-[transform] duration-[220ms] ease-out motion-reduce:transition-none motion-reduce:group-hover:scale-100 group-hover:scale-[1.08] group-hover:duration-[220ms] group-hover:ease-in";
+    "inline-block origin-center will-change-transform transition-[transform] duration-[220ms] ease-out motion-reduce:transition-none motion-reduce:group-hover:scale-100 group-hover:scale-[1.08] group-hover:duration-[220ms] group-hover:ease-in" +
+    (mobile ? "" : " whitespace-nowrap");
   const shell = mobile
     ? `group flex w-full min-h-[48px] items-center rounded-lg px-4 py-3 text-left ${navLeftTextSize}`
     : `group inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-4 py-2.5 -mx-0.5 ${navLeftTextSize}`;

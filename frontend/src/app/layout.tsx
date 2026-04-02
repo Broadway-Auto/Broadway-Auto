@@ -39,7 +39,10 @@ export const metadata: Metadata = {
   title: "Broadway Auto | Quality Pre-Owned Vehicles",
   description: "Quality vehicles, transparently priced and carefully inspected. Find your next ride.",
   icons: {
-    icon: [{ url: "/ba-ligature-v2.svg", type: "image/svg+xml", sizes: "any" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/ba-ligature-v2.svg", type: "image/svg+xml", sizes: "any" },
+    ],
   },
 };
 

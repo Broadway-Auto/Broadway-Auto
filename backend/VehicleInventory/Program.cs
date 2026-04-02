@@ -211,8 +211,10 @@ app.MapControllers();
 // This adds a simple 'ping' get api.
 app.MapGet("/ping", () => "pong");
 
-// This adds a simple 'health' get api that returns a JSON response indicating the service is healthy.
-app.MapGet("/health", () => Results.Ok(new { Status = "Healthy" }));
+// Health at root (Docker/K8s style) and under /api/v1 for monitors that expect the same prefix as REST routes.
+static IResult HealthJson() => Results.Ok(new { Status = "Healthy" });
+app.MapGet("/health", HealthJson);
+app.MapGet("/api/v1/health", HealthJson);
 
 #endregion
 

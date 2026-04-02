@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const backendOrigin = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5216";
     return [
+      // Crawlers (e.g. Google) request /favicon.ico; serve brand SVG so search results pick up the right icon after re-crawl.
+      { source: "/favicon.ico", destination: "/ba-ligature-v2.svg" },
       { source: "/api/v1/:path*", destination: `${backendOrigin}/api/v1/:path*` },
       { source: "/uploads/:path*", destination: `${backendOrigin}/uploads/:path*` },
     ];

@@ -15,6 +15,14 @@ export const GOOGLE_MAPS_URL =
 /** Official Facebook page (share link). */
 export const FACEBOOK_PAGE_URL = "https://www.facebook.com/share/19cuAibC3d/";
 
+/**
+ * Optional Facebook Page rating shown on /reviews. Meta does not offer a stable public API for
+ * live ratings like Google Places—set these from your Page when you want stars here, or leave null.
+ * Typical range is 1–5; `recommendationCount` is “X recommend this” (or similar) from your Page insights.
+ */
+export const FACEBOOK_PAGE_RATING: number | null = null;
+export const FACEBOOK_PAGE_RECOMMENDATION_COUNT: number | null = null;
+
 /** Display name for captions (matches Google Maps listing). */
 export const GOOGLE_MAPS_PLACE_NAME = "Broadway Auto";
 
