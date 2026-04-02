@@ -1,0 +1,33 @@
+# Deploy API on your Windows host when you push to `main`.
+#
+# Prerequisites (one-time on the HOST PC):
+# 1. Install GitHub Actions "self-hosted" runner: https://github.com/actions/runner
+#    Register it for this repo; give it a label e.g. "broadway-host" (see runs-on below).
+# 2. Ensure this path matches your clone: C:\repos\Broadway-Auto
+# 3. `git pull` must work non-interactively (HTTPS credential helper or SSH deploy key).
+# 4. Docker Desktop (or docker CLI) available in PATH for the runner user.
+# 5. docker.env must already exist on disk (gitignored) — not created by CI.
+#
+# Alternative: use a GitHub-hosted runner + SSH into the host (needs static IP/Tailscale + SSH secrets).
+
+name: Deploy host (Docker)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    # If you used a custom label when registering the runner, use e.g.:
+    # runs-on: [self-hosted, broadway-host]
+    steps:
+      - name: Pull and redeploy
+        shell: powershell
+        run: |
+          Set-Location C:\repos\Broadway-Auto
+          git fetch origin main
+          git checkout main
+          git pull origin main
+          docker compose up -d --build
