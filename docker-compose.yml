@@ -9,6 +9,7 @@ services:
     build:
       context: ./backend/VehicleInventory
       dockerfile: Dockerfile
+    restart: unless-stopped
     container_name: broadway-api
     ports:
       - "8080:8080"
