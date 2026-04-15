@@ -8,6 +8,13 @@
 # 4. Docker Desktop (or docker CLI) available in PATH for the runner user.
 # 5. docker.env must already exist on disk (gitignored) — not created by CI.
 #
+# Windows service account (important):
+# - The runner must run as the SAME Windows user that owns this folder and uses Docker Desktop
+#   (e.g. LINDA2024\Linda), NOT "Network Service" / "Local System".
+# - If the job runs as NT AUTHORITY\NETWORK SERVICE you get: git "dubious ownership" (mitigated
+#   below) and Docker "permission denied" on the engine pipe (fix: change the runner service
+#   Log on — Services → actions.runner.* → Properties → Log On → This account).
+#
 # Alternative: use a GitHub-hosted runner + SSH into the host (needs static IP/Tailscale + SSH secrets).
 
 name: Deploy host (Docker)
@@ -26,8 +33,17 @@ jobs:
       - name: Pull and redeploy
         shell: powershell
         run: |
-          Set-Location C:\repos\Broadway-Auto
+          $repo = 'C:\repos\Broadway-Auto'
+          # Same user as the runner; avoids "detected dubious ownership" when the service user != folder owner
+          git config --global --add safe.directory $repo
+          Set-Location $repo
           git fetch origin main
           git checkout main
           git pull origin main
+          $ErrorActionPreference = 'SilentlyContinue'
+          docker info 1>$null 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Docker engine is not reachable (docker info failed). On Windows, run the Actions runner as the user that owns this repo and starts Docker Desktop (not NETWORK SERVICE): Services -> actions.runner.* -> Log On -> This account. See deploy-host.yml comments.'
+          }
+          $ErrorActionPreference = 'Stop'
           docker compose up -d --build
