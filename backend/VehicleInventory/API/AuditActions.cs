@@ -8,6 +8,7 @@ public static class AuditActions
     public const string VehicleMarkedSold = "VehicleMarkedSold";
     public const string VehicleRestored = "VehicleRestored";
     public const string AboutSiteUpdated = "AboutSiteUpdated";
+    public const string DealershipSettingsUpdated = "DealershipSettingsUpdated";
     public const string ImagesUploaded = "ImagesUploaded";
     public const string AdminUserCreated = "AdminUserCreated";
     public const string AdminUserDeleted = "AdminUserDeleted";

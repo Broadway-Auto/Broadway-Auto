@@ -37,6 +37,7 @@ function actionLabel(action: string): string {
     VehicleMarkedSold: "Vehicle marked sold",
     VehicleRestored: "Vehicle restored (un-archived)",
     AboutSiteUpdated: "About page updated",
+    DealershipSettingsUpdated: "Dealership settings updated",
     ImagesUploaded: "Images uploaded",
     AdminUserCreated: "Admin invited",
     AdminUserDeleted: "Admin removed",

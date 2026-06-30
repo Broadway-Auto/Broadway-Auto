@@ -14,13 +14,21 @@ namespace VehicleInventory.API.Controllers;
 [Route("api/v{version:apiVersion}/site")]
 public class SiteController : ControllerBase
 {
+    private const decimal DefaultDocumentationFee = 399m;
+
     private readonly IAboutSiteRepository _about;
+    private readonly IDealershipSettingsRepository _dealership;
     private readonly IHostEnvironment _environment;
     private readonly IAdminAuditService _audit;
 
-    public SiteController(IAboutSiteRepository about, IHostEnvironment environment, IAdminAuditService audit)
+    public SiteController(
+        IAboutSiteRepository about,
+        IDealershipSettingsRepository dealership,
+        IHostEnvironment environment,
+        IAdminAuditService audit)
     {
         _about = about;
+        _dealership = dealership;
         _environment = environment;
         _audit = audit;
     }
@@ -87,6 +95,49 @@ public class SiteController : ControllerBase
             IntroParagraphs = doc.IntroParagraphs,
             GoogleLinkLead = doc.GoogleLinkLead,
             GoogleLinkTail = doc.GoogleLinkTail
+        });
+    }
+
+    private static DealershipSettingsDto DefaultDealershipDto() => new()
+    {
+        DocumentationFee = DefaultDocumentationFee
+    };
+
+    [HttpGet("dealership-settings")]
+    public async Task<IActionResult> GetDealershipSettings(CancellationToken cancellationToken)
+    {
+        var doc = await _dealership.GetAsync(_environment.EnvironmentName, cancellationToken);
+        if (doc is null)
+            return Ok(DefaultDealershipDto());
+
+        return Ok(new DealershipSettingsDto
+        {
+            DocumentationFee = doc.DocumentationFee
+        });
+    }
+
+    [HttpPut("dealership-settings")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> PutDealershipSettings(
+        [FromBody] UpdateDealershipSettingsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var doc = new DealershipSettingsDocument
+        {
+            DocumentationFee = request.DocumentationFee
+        };
+
+        await _dealership.UpsertAsync(doc, cancellationToken);
+        _audit.Log(
+            Actor,
+            AuditActions.DealershipSettingsUpdated,
+            "DealershipSettings",
+            _environment.EnvironmentName,
+            $"DocumentationFee={doc.DocumentationFee:C0}");
+
+        return Ok(new DealershipSettingsDto
+        {
+            DocumentationFee = doc.DocumentationFee
         });
     }
 }

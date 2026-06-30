@@ -151,6 +151,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleSaveRepository, VehicleSaveRepository>();
 builder.Services.AddScoped<IAboutSiteRepository, AboutSiteRepository>();
+builder.Services.AddScoped<IDealershipSettingsRepository, DealershipSettingsRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IImageStorageService, GridFSImageStorageService>();
 builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();

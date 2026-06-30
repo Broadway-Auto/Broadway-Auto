@@ -18,6 +18,8 @@ import {
 } from "../../../lib/vehicleApi";
 import { submitContactInquiry } from "../../../lib/contactApi";
 import VehicleImageCarousel from "../../../components/VehicleImageCarousel";
+import ListedPriceWithDocFee from "../../../components/ListedPriceWithDocFee";
+import { useDocumentationFee } from "../../../hooks/useDocumentationFee";
 import { useAuth } from "../../../components/AuthProvider";
 import { useFavorites } from "../../../components/FavoritesProvider";
 
@@ -516,6 +518,7 @@ export default function VehicleDetailPage() {
   const id = params?.id;
   const { isAdmin } = useAuth();
   const { toggleFavorite, isFavorite } = useFavorites();
+  const documentationFee = useDocumentationFee();
   const [vehicle, setVehicle] = useState<VehicleDto | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -815,8 +818,12 @@ export default function VehicleDetailPage() {
                 </span>
               )}
             </div>
-            <div className="mt-3 flex flex-wrap items-baseline gap-4">
-              <span className="text-2xl font-semibold text-foreground">{formatPrice(vehicle.price)}</span>
+            <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
+              <ListedPriceWithDocFee
+                price={vehicle.price}
+                documentationFee={documentationFee}
+                variant="detail"
+              />
               {vehicle.isArchived && vehicle.soldPrice != null && (
                 <span className="text-lg text-muted">
                   Sold for <span className="font-semibold text-foreground">{formatPrice(vehicle.soldPrice)}</span>

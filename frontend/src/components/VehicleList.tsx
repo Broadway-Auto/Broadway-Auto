@@ -30,6 +30,8 @@ import {
   DRIVE_OPTIONS,
   TITLE_OPTIONS,
 } from "../data/vehicleFieldOptions";
+import ListedPriceWithDocFee from "./ListedPriceWithDocFee";
+import { useDocumentationFee } from "../hooks/useDocumentationFee";
 
 const listVariants = {
   hidden: { opacity: 0 },
@@ -396,6 +398,7 @@ function getStoredShowImages(): boolean {
 export default function VehicleList({ showAddLink = true, archivedOnly = false }: VehicleListProps) {
   const { isAdmin } = useAuth();
   const { toggleFavorite, isFavorite } = useFavorites();
+  const documentationFee = useDocumentationFee();
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -2063,8 +2066,12 @@ export default function VehicleList({ showAddLink = true, archivedOnly = false }
                     {v.engine && (
                       <p className="mt-0.5 text-soft-accent text-xs line-clamp-1">{v.engine}</p>
                     )}
-                    <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
-                      <span className="font-semibold text-foreground">{formatPrice(v.price)}</span>
+                    <div className="mt-auto pt-3 flex items-end justify-between gap-2">
+                      <ListedPriceWithDocFee
+                        price={v.price}
+                        documentationFee={documentationFee}
+                        variant="card"
+                      />
                       <span className="text-electric-cyan">{formatMileage(v.mileage)}</span>
                     </div>
                     {archivedOnly && v.isArchived && hasSaleDetails(v) && (
