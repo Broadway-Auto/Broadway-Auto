@@ -12,6 +12,10 @@ const linkClass = "hover:text-foreground transition-colors";
 /** Header nav text size: use text-xs | text-sm | text-base | text-lg */
 const navLeftTextSize = "text-lg";
 const navRightTextSize = "text-sm";
+const logoIconDark = "broadway-auto-logo-outline-with-highlight-dark.svg";
+const logoIconLight = "broadway-auto-logo-outline-with-highlight-light.svg";
+const logoLigatureDark = "ba-ligature-dark.svg";
+const logoLigatureLight = "ba-ligature-light.svg";
 
 /** True when this nav item should show as the current page (Inventory = home + vehicle detail + create + admin sold). */
 export function isNavHrefActive(pathname: string, href: string): boolean {
@@ -136,15 +140,14 @@ export function NavLinksRight() {
 
 /** Responsive nav: logo + desktop left/right links; mobile = hamburger + dropdown. */
 export function ResponsiveNav() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname() ?? "/";
+  const [menuState, setMenuState] = useState({ open: false, pathname });
+  const menuOpen = menuState.open && menuState.pathname === pathname;
   const { isLoading } = useAuth();
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeMenu = useCallback(() => {
+    setMenuState((state) => ({ ...state, open: false }));
+  }, []);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -166,28 +169,28 @@ export function ResponsiveNav() {
           {/* eslint-disable @next/next/no-img-element */}
           <span className="contents">
             <img
-              src="/ba-ligature-light.svg"
+              src={`/${logoLigatureLight}`}
               alt="Broadway Auto"
               width={240}
               height={240}
               className="block h-10 w-auto object-contain sm:hidden dark:hidden"
             />
             <img
-              src="/ba-ligature-dark.svg"
+              src={`/${logoLigatureDark}`}
               alt="Broadway Auto"
               width={240}
               height={240}
               className="hidden h-10 w-auto object-contain dark:max-sm:block sm:hidden"
             />
             <img
-              src="/ba-logo-nb-ink-light.svg"
+              src={`/${logoIconLight}`}
               alt="Broadway Auto"
               width={304}
               height={169}
               className="hidden h-16 w-auto object-contain sm:block dark:hidden"
             />
             <img
-              src="/ba-logo-nb-ink-dark.svg"
+              src={`/${logoIconDark}`}
               alt="Broadway Auto"
               width={304}
               height={169}
@@ -211,7 +214,7 @@ export function ResponsiveNav() {
         <FacebookPageLink className="p-2" />
         <button
           type="button"
-          onClick={() => setMenuOpen((o) => !o)}
+          onClick={() => setMenuState((state) => ({ ...state, open: !state.open }))}
           className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Close menu" : "Open menu"}

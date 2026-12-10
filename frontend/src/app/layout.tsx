@@ -35,6 +35,12 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const logoIconLight = "broadway-auto-logo-outline-with-highlight-light.svg";
+const logoIconDark = "broadway-auto-logo-outline-with-highlight-dark.svg";
+
+const logoLigatureLight = "ba-ligature-light.svg";
+const logoLigatureDark = "ba-ligature-dark.svg";
+
 export const metadata: Metadata = {
   title: "Broadway Auto | Quality Pre-Owned Vehicles",
   description: "Quality vehicles, transparently priced and carefully inspected. Find your next ride.",
@@ -77,7 +83,7 @@ export default function RootLayout({
             <main className="flex-1 relative">
               {/* Logo background – fills area below header, full color */}
               <div
-                className="pointer-events-none fixed top-16 left-0 right-0 bottom-0 z-0 bg-no-repeat bg-[length:100%_100%] bg-[url('/ba-logo-nb-ink-light.svg')] dark:bg-[url('/ba-logo-nb-ink-dark.svg')]"
+                className={`pointer-events-none fixed top-16 left-0 right-0 bottom-0 z-0 bg-no-repeat bg-[length:100%_100%] bg-[url('/${logoIconLight}')] dark:bg-[url('/${logoIconDark}')]`}
                 aria-hidden
               />
               <div className="relative z-10 min-h-full">
