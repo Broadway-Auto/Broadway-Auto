@@ -181,5 +181,20 @@ namespace VehicleInventory.Infrastructure.Repositories
             var result = await _collection.DeleteOneAsync(x => x.Id == id && x.Environment == _environment.EnvironmentName);
             return result.DeletedCount > 0;
         }
+
+        //public async Task DeleteImageAsync(string imageUrl)
+        //{
+        //    if (string.IsNullOrWhiteSpace(imageUrl))
+        //        return;
+
+        //    // Extract the id from the URL if it starts with the prefix
+        //    var id = imageUrl.StartsWith("/api/v1/images/") ? imageUrl.Substring("/api/v1/images/".Length) : imageUrl;
+
+        //    if (!ObjectId.TryParse(id, out var objectId))
+        //        return;
+
+        //    var bucket = new MongoDB.Driver.GridFS.GridFSBucket(_collection.Database);
+        //    await bucket.DeleteAsync(objectId);
+        //}
     }
 }

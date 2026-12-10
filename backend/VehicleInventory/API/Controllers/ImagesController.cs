@@ -7,7 +7,7 @@ namespace VehicleInventory.API.Controllers;
 /// Serves vehicle images stored in the database (GridFS). Use these URLs in Vehicle.ImageUrls.
 /// </summary>
 [ApiController]
-[ApiVersion("1.0")]
+[Asp.Versioning.ApiVersionAttribute("1.0")]
 [Route("api/v{version:apiVersion}/images")]
 public class ImagesController : ControllerBase
 {

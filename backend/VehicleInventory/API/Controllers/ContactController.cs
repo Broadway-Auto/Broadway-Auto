@@ -8,7 +8,7 @@ using VehicleInventory.Infrastructure.Persistence.Documents;
 namespace VehicleInventory.API.Controllers;
 
 [ApiController]
-[ApiVersion("1.0")]
+[Asp.Versioning.ApiVersionAttribute("1.0")]
 [Route("api/v{version:apiVersion}/contact")]
 public class ContactController : ControllerBase
 {

@@ -16,5 +16,6 @@ namespace VehicleInventory.Infrastructure.Repositories
         Task UpdateAsync(Vehicle vehicle);
 
         Task<bool> DeleteAsync(Guid id);
-    }
+        //Task DeleteImageAsync(string imageUrl);
+   }
 }

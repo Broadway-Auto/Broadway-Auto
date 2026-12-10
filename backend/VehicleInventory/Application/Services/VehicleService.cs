@@ -32,10 +32,11 @@ namespace VehicleInventory.Application.Services
     /// 
     /// </comments>
 
-    public class VehicleService(IVehicleRepository repo, IVehicleSaveRepository saves, IHostEnvironment env) : IVehicleService
+    public class VehicleService(IVehicleRepository repo, IVehicleSaveRepository saves, IImageStorageService imageStorage, IHostEnvironment env) : IVehicleService
     {
         private readonly IVehicleRepository _repo = repo;
         private readonly IVehicleSaveRepository _saves = saves;
+        private readonly IImageStorageService _imageStorage = imageStorage;
         private readonly IHostEnvironment _env = env;
 
         public Task<IReadOnlyList<Vehicle>> SearchAsync(VehicleSearchCriteria criteria)
@@ -80,6 +81,24 @@ namespace VehicleInventory.Application.Services
             if (existing is null) return null;
 
             updatedVehicle.Id = id;
+
+            // Delete any images that were removed from the vehicle's ImageUrls list
+            if (existing.ImageUrls is not null)
+            {
+                // If the vehicle was just archived (sold), delete all of its images to save space.
+                // Otherwise, only delete images that were removed from ImageUrls during this edit.
+                var urlsToDelete = updatedVehicle.IsArchived
+                    ? existing.ImageUrls
+                    : existing.ImageUrls.Except(updatedVehicle.ImageUrls ?? [], StringComparer.OrdinalIgnoreCase);
+
+                foreach (var url in urlsToDelete)
+                {
+                    await _imageStorage.DeleteAsync(url);
+                }
+            }
+            
+            // Clear the URLs on the archived record so the UI doesn't try to load broken links
+            if (updatedVehicle.IsArchived) updatedVehicle.ImageUrls = [];
 
             await _repo.UpdateAsync(updatedVehicle);
             return updatedVehicle;

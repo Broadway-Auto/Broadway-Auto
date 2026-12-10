@@ -10,7 +10,7 @@ namespace VehicleInventory.API.Controllers;
 /// Returns URLs to use in Vehicle.ImageUrls (e.g. /api/v1/images/{id}).
 /// </summary>
 [ApiController]
-[ApiVersion("1.0")]
+[Asp.Versioning.ApiVersionAttribute("1.0")]
 [Route("api/v{version:apiVersion}/upload")]
 public class UploadController : ControllerBase
 {

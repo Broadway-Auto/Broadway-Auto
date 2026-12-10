@@ -15,4 +15,10 @@ public interface IImageStorageService
     /// Returns null if not found.
     /// </summary>
     Task<(Stream Content, string ContentType)?> GetAsync(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes an image by its id or URL path.
+    /// </summary>
+    Task DeleteAsync(string idOrUrl, CancellationToken cancellationToken = default);
+
 }
